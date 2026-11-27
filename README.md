@@ -32,6 +32,15 @@ content/<册>/<章>/<节>/<栏目>.md    一个栏目一个文件，文件里每
 | `tools/migrate/` | 从第一版 Typst 书稿迁移过来用的一次性脚本，留档，不要再运行 |
 | `.github/workflows/` | 自动检查（PR）与自动出版（main） |
 
+## 自动出版的开关
+
+仓库现在是私有的，放在免费版组织下，开不了 GitHub Pages。所以每次推送到 `main`，Actions 照样检查内容、排 PDF、生成网站，但成品只作为**构建产物**保存：在 Actions 的运行页面下载“数字版PDF”和“网站”两个压缩包，保留 30 天。
+
+要上线网站，满足下面任一条件后，在仓库 Settings → Pages 把来源设为 GitHub Actions，再到 Settings → Secrets and variables → Actions → Variables 加变量 `PAGES_ENABLED`，值为 `true`：
+
+- 仓库改为公开；
+- 组织升级到 Team。
+
 ## 本地运行
 
 需要 Node.js 24 和 Typst 0.15.1。

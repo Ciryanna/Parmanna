@@ -57,22 +57,40 @@ jobs:
           key: fonts-${{ hashFiles('scripts/fetch-fonts.mjs') }}
       - run: npm run fonts
 
+      # 开了 GitHub Pages 才用 Pages 地址；没开（例如组织是免费版、仓库是私有）时用 book.yml 里的网址。
+      # 开 Pages 后在仓库 Settings → Variables 里加变量 PAGES_ENABLED = true。
       - id: pages
+        if: vars.PAGES_ENABLED == 'true'
         uses: actions/configure-pages@v5
 
       - name: 排数字版 PDF（六册 + 每节）
         run: npm run build:pdf
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          SITE_URL: ${{ steps.pages.outputs.base_url && format('{0}/', steps.pages.outputs.base_url) || '' }}
 
       - name: 生成网站
         run: npm run build:site
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          SITE_URL: ${{ steps.pages.outputs.base_url && format('{0}/', steps.pages.outputs.base_url) || '' }}
 
       - uses: actions/upload-pages-artifact@v3
+        if: vars.PAGES_ENABLED == 'true'
         with:
           path: dist
+
+      # 没开 Pages 时：六册 PDF 和整站打成构建产物，在 Actions 的运行页面下载（保留 30 天）
+      - uses: actions/upload-artifact@v4
+        if: vars.PAGES_ENABLED != 'true'
+        with:
+          name: 数字版PDF
+          path: dist/pdf/*.pdf
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: vars.PAGES_ENABLED != 'true'
+        with:
+          name: 网站
+          path: dist
+          retention-days: 30
 
       - name: 发布 Release（只在打标签时）
         if: startsWith(github.ref, 'refs/tags/v')
@@ -82,10 +100,10 @@ jobs:
           files: dist/pdf/*.pdf
           body: |
             六册数字版 PDF，由仓库 ${{ github.ref_name }} 版本的内容自动排版生成。
-            在线版：${{ steps.pages.outputs.base_url }}/
 
   deploy:
     needs: build
+    if: vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

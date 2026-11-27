@@ -7,9 +7,9 @@
 依据:
   课标: 《普通高中物理课程标准（2017 年版 2025 年修订）》
   教材: 人教版（2019）高中物理
-# 网站地址（GitHub Pages）；推到 GitHub 后改成实际地址
-网址: https://example.github.io/Parmanna/
-仓库: https://github.com/example/Parmanna
+# 网站地址（GitHub Pages）。组织是免费版时私有仓库开不了 Pages，见 README
+网址: https://ciryanna.github.io/Parmanna/
+仓库: https://github.com/Ciryanna/Parmanna
 # 六册的顺序和专色（专色即 Elwina 设计规范里的“沉稳系列”，与第一版封面一致）
 分册:
   - { 目录: 01-必修一, 编号: b1, 名称: 必修一, 专色: "#1F7F7D" }
