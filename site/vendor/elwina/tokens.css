@@ -1,0 +1,130 @@
+/* Elwina 设计 tokens
+ * 颜色来源：Ciryanna 系列前端（亮紫 #8B0FA3、青 #0891B2、墨紫 brand-deep）、
+ * 紫边 PPT（墨紫 #632E62、水青 #168A92、红 #C8312B）、《教学举要》六册封面（沉稳系列）。
+ * 用法：先引入本文件，再写自己的样式；组件样式见 elwina-ui.css。
+ * 深色主题：在 <html> 上加 class="dark" 或 data-theme="dark"。
+ */
+:root {
+  /* ── 核心五色 ── */
+  --e-ink: #632E62;        /* 墨紫：讲稿、印刷、深色标题、品牌深色 */
+  --e-purple: #8B0FA3;     /* 亮紫：屏幕主色，按钮、链接、Logo */
+  --e-cyan: #0891B2;       /* 青：屏幕强调色，次要按钮、选中、数据第二组 */
+  --e-teal: #168A92;       /* 水青：讲稿和印刷里的青 */
+  --e-red: #C8312B;        /* 红：讲稿里的强调；屏幕上的危险操作用 --e-danger */
+
+  /* ── 亮紫色阶 ── */
+  --e-purple-50: #FDF3FF;  --e-purple-100: #FAE4FF; --e-purple-200: #F5C9FF;
+  --e-purple-300: #E7A4F7; --e-purple-400: #D276E7; --e-purple-500: #B646CE;
+  --e-purple-600: #9825B0; --e-purple-700: #8B0FA3; --e-purple-800: #640576; --e-purple-900: #460453;
+
+  /* ── 墨紫色阶（低饱和，用于讲稿和印刷的浅底、线条） ── */
+  --e-ink-50: #FBF4FA;  --e-ink-100: #EFEAEF; --e-ink-200: #E0D5E0; --e-ink-300: #D9C0D8;
+  --e-ink-400: #AE9AAD; --e-ink-500: #8E5C8D; --e-ink-600: #7A4D7A; --e-ink-700: #632E62;
+  --e-ink-800: #572E56; --e-ink-900: #3C1E3C;
+
+  /* ── 青色阶（屏幕） ── */
+  --e-cyan-50: #EEF9FD;  --e-cyan-100: #DCF1F9; --e-cyan-200: #B8E3F3; --e-cyan-300: #87CDE5;
+  --e-cyan-400: #47B0D1; --e-cyan-500: #0891B2; --e-cyan-600: #00718D; --e-cyan-700: #015C72;
+  --e-cyan-800: #014759; --e-cyan-900: #00313E;
+
+  /* ── 水青色阶（讲稿、印刷） ── */
+  --e-teal-50: #ECF6F6;  --e-teal-100: #DCEDEF; --e-teal-200: #B9DCDE; --e-teal-300: #8AC4C8;
+  --e-teal-400: #54B2BA; --e-teal-500: #168A92; --e-teal-600: #05747B; --e-teal-700: #005E64;
+  --e-teal-800: #00494E; --e-teal-900: #003236;
+
+  /* ── 中性色（带一点紫的冷灰） ── */
+  --e-bg: #F7F7F8;      --e-surface: #FFFFFF;  --e-subtle: #EFEFF0;
+  --e-border: #DFDFE2;  --e-muted: #67676F;    --e-text: #1C1C21;
+
+  /* ── 状态色（只表示状态，不当装饰色用） ── */
+  --e-success: #1B9D4A; --e-warning: #DB7706; --e-danger: #DC2626; --e-info: #0891B2;
+
+  /* ── 讲稿四色（图、流程、标注） ── */
+  --e-deck-1: #632E62; --e-deck-2: #168A92; --e-deck-3: #C8312B; --e-deck-4: #D08A1E;
+
+  /* ── 沉稳系列：丛书、章节、多分类标签（不用于图表数据系列） ── */
+  --e-series-teal: #1F7F7D;   --e-series-teal-dark: #003C4C;
+  --e-series-blue: #356E98;   --e-series-blue-dark: #252B55;
+  --e-series-purple: #806496; --e-series-purple-dark: #3E2855;
+  --e-series-rose: #A75F70;   --e-series-rose-dark: #522A46;
+  --e-series-brown: #9E6B46;  --e-series-brown-dark: #53352F;
+  --e-series-green: #5C7A5A;  --e-series-green-dark: #263E39;
+  /* 备用四色（按同一规则推出来的） */
+  --e-series-indigo: #656DA3; --e-series-indigo-dark: #3F2F55;
+  --e-series-olive: #78743E;  --e-series-olive-dark: #2D3E1B;
+  --e-series-brick: #A15B4E;  --e-series-brick-dark: #552C07;
+  --e-series-slate: #677380;  --e-series-slate-dark: #353743;
+
+  /* ── 明快八色：屏幕图表的数据系列，按顺序取用，不要打乱 ── */
+  --e-chart-1: #8B0FA3; --e-chart-2: #0891B2; --e-chart-3: #DA5E0B; --e-chart-4: #E46AA8;
+  --e-chart-5: #B88A00; --e-chart-6: #9C4A3A; --e-chart-7: #4F5BD5; --e-chart-8: #2E9E5B;
+
+  /* ── 学科色、产品色 ── */
+  --e-subject-physics: #8B0FA3; --e-subject-geography: #DA5E0B;
+  --e-brand-ciryanna: #8B0FA3;  --e-brand-hiranna: #481371;
+  --e-brand-veyra: #0A73A4;     --e-brand-phyerma: #9B6DFF;
+
+  /* ── 字体 ── */
+  --e-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --e-font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --e-font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, "Sarasa Mono SC", monospace;
+
+  /* ── 尺寸 ── */
+  --e-text-base: 15px;  --e-leading: 1.55;
+  --e-radius: 8px;      --e-radius-sm: 6px;  --e-radius-xs: 4px;
+  --e-space-1: 4px; --e-space-2: 8px; --e-space-3: 12px; --e-space-4: 16px; --e-space-6: 24px; --e-space-8: 32px; --e-space-12: 48px;
+  --e-control-h: 36px;  --e-control-h-sm: 32px; --e-control-h-lg: 40px;
+  --e-shadow-sm: 0 1px 2px 0 rgb(10 10 11 / 0.06);
+  --e-shadow-md: 0 4px 12px -2px rgb(10 10 11 / 0.12);
+  --e-shadow-lg: 0 12px 28px -6px rgb(10 10 11 / 0.20);
+
+  /* ── 语义别名：组件只用下面这些 ── */
+  --e-primary: var(--e-purple);        --e-primary-hover: var(--e-purple-800); --e-on-primary: #FFFFFF;
+  --e-primary-soft: var(--e-purple-50); --e-primary-ring: #D986EA;
+  --e-accent: var(--e-cyan);           --e-accent-hover: var(--e-cyan-600);    --e-on-accent: #FFFFFF;
+  --e-accent-soft: var(--e-cyan-50);
+  --e-heading: var(--e-text);          --e-brand-deep: var(--e-ink);
+
+  /* ── 与 shadcn/ui 的变量对应（Ciryanna 系列项目已在用这组值） ── */
+  --background: 240 6% 97%;   --foreground: 240 8% 12%;
+  --card: 0 0% 100%;          --card-foreground: 240 8% 12%;
+  --popover: 0 0% 100%;       --popover-foreground: 240 8% 12%;
+  --primary: 290 83% 35%;     --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 94%;    --secondary-foreground: 240 8% 12%;
+  --muted: 240 5% 94%;        --muted-foreground: 240 4% 42%;
+  --accent: 192 91% 36%;      --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;   --destructive-foreground: 0 0% 100%;
+  --success: 142 71% 36%;     --warning: 32 95% 44%;
+  --border: 240 6% 88%;       --input: 240 6% 88%;   --ring: 290 70% 72%;
+  --brand-deep: 301 36% 28%;  --radius: 0.5rem;
+}
+
+/* 深色主题“紫夜”：底色是很深的紫，不是纯黑；主色和青都换成更亮的一档 */
+.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  --e-bg: #1C141F;      --e-surface: #261D2A;  --e-subtle: #312636;
+  --e-border: #3B313F;  --e-muted: #B49DBE;    --e-text: #F4EFF5;
+  --e-primary: #D847F5; --e-primary-hover: #E57CF8; --e-on-primary: #2A0F30;
+  --e-primary-soft: #3A1F42; --e-primary-ring: #E57CF8;
+  --e-accent: #34CEF4;  --e-accent-hover: #7ADDF7;  --e-on-accent: #06222B;
+  --e-accent-soft: #14343D;
+  --e-brand-deep: #C37CDE;
+  --e-success: #2FDA6E; --e-warning: #F38C16; --e-danger: #E64C4C; --e-info: #34CEF4;
+  --e-chart-1: #AE29C9; --e-chart-2: #12A3C8; --e-chart-3: #E76921; --e-chart-4: #DC63A1;
+  --e-chart-5: #B69000; --e-chart-6: #BC4A41; --e-chart-7: #6F81FF; --e-chart-8: #3FAC68;
+  --e-shadow-sm: 0 1px 2px 0 rgb(8 3 10 / 0.4);
+  --e-shadow-md: 0 4px 12px -2px rgb(8 3 10 / 0.55);
+  --e-shadow-lg: 0 12px 28px -6px rgb(8 3 10 / 0.65);
+
+  --background: 283 22% 10%;  --foreground: 283 25% 95%;
+  --card: 283 18% 14%;        --card-foreground: 283 25% 95%;
+  --popover: 283 18% 16%;     --popover-foreground: 283 25% 95%;
+  --primary: 290 90% 62%;     --primary-foreground: 283 50% 12%;
+  --secondary: 283 18% 18%;   --secondary-foreground: 283 25% 95%;
+  --muted: 283 18% 18%;       --muted-foreground: 283 20% 68%;
+  --accent: 192 90% 58%;      --accent-foreground: 283 50% 12%;
+  --destructive: 0 75% 60%;   --destructive-foreground: 0 0% 100%;
+  --success: 142 70% 52%;     --warning: 32 90% 52%;
+  --border: 283 12% 22%;      --input: 283 12% 22%;  --ring: 290 85% 70%;
+  --brand-deep: 283 60% 68%;
+}

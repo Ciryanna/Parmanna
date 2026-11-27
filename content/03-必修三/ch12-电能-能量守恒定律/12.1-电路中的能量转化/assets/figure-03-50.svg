@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="278.222" viewBox="0 0 600 278.222">
+<title>03-50 §12.1 图2</title>
+<g transform="translate(0.00000 0.11111) scale(1.0000000)">
+<path d="M46 125Q153 49 268 121T548 119" fill="none" stroke="#cfc4d7" stroke-width="31" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M46 125Q153 49 268 121T548 119" fill="none" stroke="#806496" stroke-width="3.156" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M159 90L187.725 93.42" fill="none" stroke="#806496" stroke-width="2.414" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="201,95 186.97,99.762 188.48,87.077" fill="#806496" />
+<path d="M300 140L332.157 149.29" fill="none" stroke="#806496" stroke-width="2.414" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="345,153 330.384,155.426 333.929,143.154" fill="#806496" />
+<path d="M405 155L439.772 149.929" fill="none" stroke="#806496" stroke-width="2.414" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="453,148 440.693,156.249 438.85,143.609" fill="#806496" />
+<circle cx="49" cy="124" r="24" fill="#fff5f2" stroke="#a64846" stroke-width="3.156" stroke-linecap="round" stroke-linejoin="round" />
+<g fill="#a64846" aria-label="+">
+<path d="M396 -41H324V224H62V292H324V557H396V292H658V224H396Z" transform="translate(36.968 136) scale(0.0334211 -0.0334211)" />
+</g>
+<g fill="#283137" aria-label="q">
+<path d="M427 -220H253L322 85H315Q280 41 249 20.5Q218 0 194.5 -6Q171 -12 156 -12Q94 -12 65 36Q36 84 36 159Q36 227 56.5 285.5Q77 344 112.5 387.5Q148 431 193 455Q238 479 287 479Q327 479 352.5 465Q378 451 391 434H395L433 472H480L363 -109Q363 -109 361.5 -118Q360 -127 360 -140Q360 -166 374 -179Q388 -192 432 -192ZM195 54Q225 54 253.5 69.5Q282 85 304.5 112Q327 139 336 172Q343 198 349.5 232Q356 266 360.5 297.5Q365 329 365 347Q365 388 341.5 414.5Q318 441 280 441Q234 441 199 403Q164 365 144 302.5Q124 240 124 168Q124 118 138 86Q152 54 195 54Z" transform="translate(39.863 78) scale(0.0352778 -0.0352778)" />
+</g>
+<path d="M49 151L49 240" fill="none" stroke="#899497" stroke-width="1.485" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8.91228 7.05556" />
+<circle cx="548" cy="124" r="24" fill="#fff5f2" stroke="#a64846" stroke-width="3.156" stroke-linecap="round" stroke-linejoin="round" />
+<g fill="#a64846" aria-label="+">
+<path d="M396 -41H324V224H62V292H324V557H396V292H658V224H396Z" transform="translate(535.968 136) scale(0.0334211 -0.0334211)" />
+</g>
+<g fill="#283137" aria-label="q">
+<path d="M427 -220H253L322 85H315Q280 41 249 20.5Q218 0 194.5 -6Q171 -12 156 -12Q94 -12 65 36Q36 84 36 159Q36 227 56.5 285.5Q77 344 112.5 387.5Q148 431 193 455Q238 479 287 479Q327 479 352.5 465Q378 451 391 434H395L433 472H480L363 -109Q363 -109 361.5 -118Q360 -127 360 -140Q360 -166 374 -179Q388 -192 432 -192ZM195 54Q225 54 253.5 69.5Q282 85 304.5 112Q327 139 336 172Q343 198 349.5 232Q356 266 360.5 297.5Q365 329 365 347Q365 388 341.5 414.5Q318 441 280 441Q234 441 199 403Q164 365 144 302.5Q124 240 124 168Q124 118 138 86Q152 54 195 54Z" transform="translate(538.863 78) scale(0.0352778 -0.0352778)" />
+</g>
+<path d="M548 151L548 240" fill="none" stroke="#899497" stroke-width="1.485" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8.91228 7.05556" />
+<path d="M298.5 239L62.368 239" fill="none" stroke="#283137" stroke-width="1.485" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="49,239 62.368,232.613 62.368,245.387" fill="#283137" />
+<path d="M298.5 239L534.632 239" fill="none" stroke="#283137" stroke-width="1.485" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="548,239 534.632,245.387 534.632,232.613" fill="#283137" />
+<g fill="#283137" aria-label="U">
+<path d="M312 -12Q203 -12 154 29.5Q105 71 105 160Q105 180 108 202.5Q111 225 116 250L176 539Q178 550 179.5 560Q181 570 181 577Q181 606 162 616.5Q143 627 96 627L102 657H389L383 627Q341 627 318.5 619.5Q296 612 285.5 592Q275 572 267 534L208 251Q204 231 201.5 210.5Q199 190 199 176Q199 112 232.5 81.5Q266 51 350 51Q448 51 497.5 97.5Q547 144 568 247L619 499Q624 524 627 543Q630 562 630 575Q630 606 613 616.5Q596 627 552 627L557 657H802L797 627Q754 627 731.5 617Q709 607 698 580.5Q687 554 676 502L627 261Q599 125 526.5 56.5Q454 -12 312 -12Z" transform="translate(287.106 218) scale(0.0352778 -0.0352778)" />
+</g>
+</g>
+</svg>

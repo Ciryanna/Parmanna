@@ -1,0 +1,26 @@
+{
+  "name": "parmanna",
+  "version": "1.0.0",
+  "description": "高中物理教学举要 · 开放资源版：内容仓库、数字出版与网站",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "build:pdf": "node scripts/build-typst.mjs",
+    "build:site": "node scripts/build-site.mjs",
+    "build": "node scripts/build-typst.mjs && node scripts/build-site.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "license": "SEE LICENSE IN NOTICE.md",
+  "type": "module",
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "katex": "^0.19.1",
+    "remark-frontmatter": "^5.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  },
+  "private": true
+}

@@ -1,0 +1,95 @@
+# 自动出版：main 分支上的内容一有变化，就重新排数字版 PDF、生成网站，发布到 GitHub Pages。
+# 打 v* 标签（如 v0.2.0）时，另外把六册 PDF 挂到 Releases，作为可引用的固定版本。
+name: 出版
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'content/**'
+      - 'schema/**'
+      - 'typst/**'
+      - 'scripts/**'
+      - 'site/**'
+      - 'book.yml'
+      - 'CONTRIBUTING.md'
+      - 'package*.json'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # 发 Release
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: 检查内容
+        run: npm run check
+
+      # Typst 0.15.1；版式用到的社区包（ctyp、mitex 等）按 typst/digital.typ 里的 import 缓存
+      - uses: typst-community/setup-typst@v4
+        with:
+          typst-version: 0.15.1
+          cache-dependency-path: typst/digital.typ
+
+      # 字体约 120 MB，按清单缓存
+      - name: 缓存字体
+        uses: actions/cache@v4
+        with:
+          path: .fonts
+          key: fonts-${{ hashFiles('scripts/fetch-fonts.mjs') }}
+      - run: npm run fonts
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: 排数字版 PDF（六册 + 每节）
+        run: npm run build:pdf
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+
+      - name: 生成网站
+        run: npm run build:site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: 发布 Release（只在打标签时）
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 数字版 ${{ github.ref_name }}
+          files: dist/pdf/*.pdf
+          body: |
+            六册数字版 PDF，由仓库 ${{ github.ref_name }} 版本的内容自动排版生成。
+            在线版：${{ steps.pages.outputs.base_url }}/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

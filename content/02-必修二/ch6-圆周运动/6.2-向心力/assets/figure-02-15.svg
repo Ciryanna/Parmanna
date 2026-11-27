@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="299.083" viewBox="0 0 600 299.083">
+<title>02-15 §6.2 图1</title>
+<g transform="scale(0.612245 0.611621)">
+<path d="M8 116C350 118 812 81 974 224L974 479H8Z" fill="#eef2f3" />
+<path d="M8 115C280 129 648 90 841 173Q945 209 974 244L974 393Q921 315 835 263C635 145 240 186 8 151Z" fill="#e6d5cb" />
+<path d="M8 116C331 132 716 95 918 212L974 244 M8 151C271 185 736 109 918 325L974 393" fill="none" stroke="#a07a69" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M100 121L76.8 145" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M187 121L168.846 145" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M272 121L258.776 145" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M357 121L348.706 145" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M441 121L437.578 145" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 121.174L521.16 145.323" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M604 125.716L610.032 153.739" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M688 136.41L698.904 173.558" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M749 148.032L763.442 195.097" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M803 161.029L820.574 219.182" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M855 175.947L875.59 246.828" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M895 189.027L917.91 271.068" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M927 200.495L951.766 292.322" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M952 210.077L978.216 310.078" fill="none" stroke="#c4a497" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M700 265C905 325 791 439 698 479M708 265C914 328 798 444 710 479" fill="none" stroke="#899497" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M442 267C585 353 296 400 54 451M453 267C598 356 296 407 56 458" fill="none" stroke="#899497" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M574 282q-16 9 2 21q-33 11 -12 23q-24 15 9 19q-12 15 17 17q19 0 21-11q31 5 30-11q24-12 3-25q14-12-15-22q5-8-11-12" fill="#ffffff" stroke="#c6cece" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<ellipse cx="322" cy="202" rx="29" ry="42" fill="#424c50" stroke="#283137" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<ellipse cx="458" cy="227" rx="32" ry="48" fill="#424c50" stroke="#283137" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<ellipse cx="683" cy="234" rx="36" ry="36" fill="#424c50" stroke="#283137" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<ellipse cx="450" cy="229" rx="13" ry="31" fill="#808d92" />
+<ellipse cx="314" cy="203" rx="11" ry="24" fill="#808d92" />
+<path d="M281 196L286 132Q292 119 347 109L390 57Q415 26 461 24Q577 12 634 36L678 47L716 109Q762 121 772 150L774 213L753 233L485 242L478 201Q463 169 444 181L414 219L352 220Q343 171 319 164Q301 158 300 195Z" fill="#92b1c7" stroke="#30546f" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M357 107L400 59Q415 41 450 39Q565 26 637 43L673 53L704 106Q538 96 357 107Z" fill="#eaf1f2" stroke="#30546f" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M396 103L432 50M522 100L530 37M632 100L620 42" fill="none" stroke="#30546f" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="467" cy="69" r="11" fill="#8b9797" />
+<path d="M447 101Q454 78 467 79Q482 81 487 100Z" fill="#8b9797" />
+<circle cx="560" cy="64" r="11" fill="#8b9797" />
+<path d="M540 101Q547 78 560 79Q575 81 580 100Z" fill="#8b9797" />
+<path d="M296 131L481 132Q587 121 749 135M491 143L482 209H774M362 137L355 192M434 136L424 171" fill="none" stroke="#30546f" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="343" y="76" width="16" height="25" rx="3" fill="#b2c8d8" stroke="#30546f" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M351 100L360 132" fill="none" stroke="#30546f" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M482 204H773L767 231L488 239Z" fill="#8c9a9b" stroke="#30546f" stroke-width="2.709" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="496" y="173" width="54" height="18" rx="3" fill="#a64846" stroke="#30546f" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="715" y="165" width="48" height="18" rx="3" fill="#a64846" stroke="#30546f" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="592" y="162" width="79" height="25" rx="3" fill="#53656b" stroke="#30546f" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M308 238L216.7 238" fill="none" stroke="#a64846" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="196,238 216.7,228.11 216.7,247.89" fill="#a64846" />
+<path d="M430 284L338.7 284" fill="none" stroke="#a64846" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="318,284 338.7,274.11 338.7,293.89" fill="#a64846" />
+<path d="M669 270L577.7 270" fill="none" stroke="#a64846" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="557,270 577.7,260.11 577.7,279.89" fill="#a64846" />
+</g>
+</svg>

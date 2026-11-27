@@ -1,0 +1,43 @@
+# Pull Request 检查：格式对不对、公式能不能渲染、改到的节能不能排出 PDF。
+name: 检查
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: 检查内容
+        run: npm run check
+
+      - name: 生成网站
+        run: npm run build:site
+
+      - uses: typst-community/setup-typst@v4
+        with:
+          typst-version: 0.15.1
+          cache-dependency-path: typst/digital.typ
+
+      - uses: actions/cache@v4
+        with:
+          path: .fonts
+          key: fonts-${{ hashFiles('scripts/fetch-fonts.mjs') }}
+      - run: npm run fonts
+
+      # 只排改到的那几节，快
+      - name: 排改到的节
+        run: |
+          ids=$(node scripts/changed-lessons.mjs origin/${{ github.base_ref }})
+          if [ -n "$ids" ]; then node scripts/build-typst.mjs $ids; else echo "没有改到具体的节"; fi

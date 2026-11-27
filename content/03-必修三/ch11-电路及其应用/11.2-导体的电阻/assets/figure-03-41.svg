@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="386.503" viewBox="0 0 600 386.503">
+<title>03-41 §11.2 图2</title>
+<g transform="translate(0.00000 30.25153) scale(1.0000000)">
+<path d="M62 113V52H196M206 52H260M335 52H548V227H340M254 227H62V174M201 227V294H272M328 294H392V227" fill="none" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(201 52) rotate(0)">
+<path d="M-5 -19L-5 19" fill="none" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M5 -12L5 12" fill="none" stroke="#283137" stroke-width="3.374" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<circle cx="262" cy="52" r="3.528" fill="#fff" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="334" cy="52" r="3.528" fill="#fff" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M265 50L322 26" fill="none" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<g data-math="true" transform="translate(293.782 5.062) scale(2.429)">
+<g transform="matrix(1 0 0 -1 0 8.004)"><path fill="#283137" fill-rule="nonzero" d="M 0 0m 6.06 5.676h -0.348q -0.036 0.996 -0.36 1.446q -0.324 0.45 -1.236 0.45q -0.744 0 -1.164 -0.36q -0.42 -0.36 -0.42 -1.008q 0 -0.552 0.432 -0.948q 0.432 -0.396 1.02 -0.756q 0.444 -0.288 0.834 -0.576q 0.39 -0.288 0.642 -0.672q 0.252 -0.384 0.252 -0.96q 0 -0.768 -0.384 -1.308q -0.384 -0.54 -1.02 -0.834q -0.636 -0.294 -1.38 -0.294q -0.624 0 -0.984 0.09q -0.36 0.09 -0.558 0.18q -0.198 0.09 -0.342 0.09q -0.12 0 -0.24 -0.108q -0.12 -0.108 -0.156 -0.288h -0.36l 0.504 2.592h 0.336q 0.06 -0.828 0.234 -1.272q 0.174 -0.444 0.534 -0.612q 0.36 -0.168 0.96 -0.168q 0.744 0 1.236 0.336q 0.492 0.336 0.504 1.032q 0 0.516 -0.222 0.87q -0.222 0.354 -0.594 0.63q -0.372 0.276 -0.792 0.552q -0.012 0.012 -0.024 0.012q -0.396 0.252 -0.726 0.516q -0.33 0.264 -0.528 0.63q -0.198 0.366 -0.198 0.918q 0 0.696 0.372 1.176q 0.372 0.48 0.972 0.726q 0.6 0.246 1.272 0.246q 0.528 0 0.822 -0.084q 0.294 -0.084 0.462 -0.174q 0.168 -0.09 0.3 -0.09q 0.3 0 0.468 0.348h 0.288l -0.408 -2.328Z " /></g>
+</g>
+<circle cx="62" cy="144" r="30" fill="#fff" stroke="#5b4f6e" stroke-width="2.607" stroke-linecap="round" stroke-linejoin="round" />
+<g fill="#5b4f6e" aria-label="A">
+<path d="M147 0H-62L-55 30Q-27 30 -8 39Q11 48 34 75.5Q57 103 94 160L440 661H482L561 119Q571 70 587 50Q603 30 648 30L642 0H375L381 30Q406 30 423.5 34Q441 38 451 50Q461 62 461 87Q461 99 460.5 109.5Q460 120 459 129L448 229L446 249L412 548H409L209 249L197 229L121 113Q111 99 103.5 85Q96 71 96 57Q96 41 108.5 35.5Q121 30 154 30ZM459 219H179L203 259H455Z" transform="translate(52.599 153.203) scale(0.0276087 -0.0276087)" />
+</g>
+<circle cx="300" cy="294" r="28" fill="#fff" stroke="#5b4f6e" stroke-width="2.607" stroke-linecap="round" stroke-linejoin="round" />
+<g fill="#5b4f6e" aria-label="V">
+<path d="M235 -5H202L146 536Q142 570 134 589.5Q126 609 110.5 618Q95 627 68 627L70 657H315L312 627Q274 627 252 612Q230 597 232 563Q232 558 233.5 545Q235 532 235 527L265 242L272 125H277L335 213L550 535Q564 555 572.5 572Q581 589 581 601Q581 616 568 621.5Q555 627 521 627L523 657H739L737 627Q717 627 701.5 623Q686 619 672 607.5Q658 596 641.5 575Q625 554 602 520Z" transform="translate(291.165 303.203) scale(0.0276087 -0.0276087)" />
+</g>
+<rect x="254" y="216" width="86" height="22" rx="0" fill="#f1eef3" stroke="#5b4f6e" stroke-width="2.607" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M201 227L254 227" fill="none" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M340 227L392 227" fill="none" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="201" cy="227" r="3.528" fill="#283137" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="392" cy="227" r="3.528" fill="#283137" stroke="#283137" stroke-width="1.994" stroke-linecap="round" stroke-linejoin="round" />
+<g data-math="true" transform="translate(287.26 186.923) scale(2.556)">
+<g transform="matrix(1 0 0 -1 0 7.884)"><path fill="#5b4f6e" fill-rule="nonzero" d="M 0 0m 6.948 6.228q 0 -0.636 -0.24 -1.068q -0.24 -0.432 -0.624 -0.708q -0.384 -0.276 -0.822 -0.426q -0.438 -0.15 -0.834 -0.222v -0.06q 0.216 -0.144 0.408 -0.438q 0.192 -0.294 0.474 -0.846q 0.282 -0.552 0.774 -1.488q 0.204 -0.36 0.45 -0.486q 0.246 -0.126 0.654 -0.126l -0.072 -0.36h -1.824q -0.336 0.744 -0.564 1.242q -0.228 0.498 -0.396 0.834q -0.168 0.336 -0.294 0.6q -0.126 0.264 -0.27 0.54q -0.132 0.252 -0.288 0.33q -0.156 0.078 -0.48 0.078h -0.252l -0.444 -2.136q -0.096 -0.492 -0.066 -0.738q 0.03 -0.246 0.27 -0.318q 0.24 -0.072 0.756 -0.072l -0.06 -0.36h -3.312l 0.072 0.36q 0.444 0 0.684 0.072q 0.24 0.072 0.366 0.312q 0.126 0.24 0.222 0.744l 1.056 5.148q 0.072 0.336 0.036 0.528q -0.036 0.192 -0.246 0.276q -0.21 0.084 -0.69 0.084l 0.072 0.36h 2.82q 1.26 0 1.962 -0.39q 0.702 -0.39 0.702 -1.266Z m -3.444 1.152l -0.672 -3.312l 0.372 -0.012q 0.72 0.024 1.302 0.234q 0.582 0.21 0.918 0.666q 0.336 0.456 0.336 1.224q 0 0.324 -0.138 0.606q -0.138 0.282 -0.474 0.456q -0.336 0.174 -0.936 0.174q -0.228 0 -0.366 -0.006q -0.138 -0.006 -0.342 -0.03Z " /></g>
+</g>
+</g>
+</svg>
