@@ -73,6 +73,7 @@ function volumeTypst(vol) {
   const preface = vol.preface ? body(vol.preface).map((p) => `[${R.inline(p.children || [])}]`) : [];
   const link = (u) => `#link(${tstr(u)})[#text(fill: accent-dark)[${ttext(u.replace(/^https?:\/\//, ''))}]]`;
   const imprint = [
+    '#box(image("/logo/logo-horizontal.svg", width: 46mm))',
     ttext(`${book.title} · 人教版${vol.name}（数字版 ${book.version}）`),
     ttext(`编著：${book.author}　排版：${book.typesetter}`),
     ttext(`依据：${book.basis.课标}；${book.basis.教材}`),

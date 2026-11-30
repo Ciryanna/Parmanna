@@ -43,7 +43,10 @@ img { max-width: 100%; height: auto; }
 .top { background: var(--paper); border-bottom: 1px solid var(--tint-mid); position: sticky; top: 0; z-index: 20; }
 .top-in { max-width: 1160px; margin: 0 auto; padding: 0 16px; height: 54px; display: flex; align-items: center; gap: 16px; }
 .brand { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font-family: var(--song); font-weight: 600; font-size: 18px; white-space: nowrap; }
-.brand::before { content: ""; width: 5px; height: 18px; border-radius: 1px; background: var(--accent); align-self: center; }
+/* 标识用蒙版上色：浅色主题系列紫，深色主题亮一档 */
+.mark { display: inline-block; width: 30px; height: 30px; flex: none; align-self: center; background: #8B0FA3; -webkit-mask: url("logo-icon.svg") center / contain no-repeat; mask: url("logo-icon.svg") center / contain no-repeat; }
+html.dark .mark { background: #D847F5; }
+.mark--hero { width: 76px; height: 76px; margin-bottom: 8px; }
 .brand:hover { text-decoration: none; }
 .brand small { font-family: var(--hei); font-size: 11px; font-weight: 500; color: var(--e-muted); }
 .nav { display: flex; gap: 2px; }
@@ -400,7 +403,7 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
 
 /* ── 打印：资源篮导出 PDF 用 ── */
 @media print {
-  .top, .foot, .tray, .toc, .pick, .tbl .pk, .export, .pager, .edit, .thumb, .no-print { display: none !important; }
+  .top, .foot, .tray, .mark, .toc, .pick, .tbl .pk, .export, .pager, .edit, .thumb, .no-print { display: none !important; }
   .e-root, html { background: #fff; }
   .wrap { padding: 0; max-width: none; }
   .lesson { display: block; }

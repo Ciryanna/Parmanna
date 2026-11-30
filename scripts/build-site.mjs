@@ -56,7 +56,9 @@ function layout({ title, depth, current = null, body, desc = '', vol = null }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(title ? `${title} · ${book.title}` : `${book.title} · ${book.subtitle}`)}</title>
 <meta name="description" content="${e(desc || `${book.title}：高中物理（人教版）六册 111 节的教学设计与素材，开放编写，可检索、可勾选下载。`)}">
-<link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${r}favicon.ico" sizes="48x48">
+<link rel="icon" href="${r}assets/logo-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${r}assets/apple-touch-icon.png">
 <script>try{var t=localStorage.getItem('parmanna.theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="${r}vendor/elwina/tokens.css">
 <link rel="stylesheet" href="${r}vendor/elwina/elwina-ui.css">
@@ -68,7 +70,7 @@ function layout({ title, depth, current = null, body, desc = '', vol = null }) {
 <header class="top">
   <div class="top-in">
     <button class="e-btn e-btn--ghost e-btn--icon menu-btn" type="button" aria-label="菜单" data-menu>${icon('menu')}</button>
-    <a class="brand" href="${r}">${e(book.title)}<small>开放资源版</small></a>
+    <a class="brand" href="${r}"><span class="mark" aria-hidden="true"></span>${e(book.title)}<small>开放资源版</small></a>
     <nav class="nav" aria-label="主导航">${nav.map(([p, t]) => `<a href="${r}${p}"${current === p ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
     <form class="top-search" action="${r}search/" role="search">${icon('search')}<input class="e-input" name="q" type="search" placeholder="搜索素材、情境、例题……" aria-label="搜索"></form>
     <a class="e-btn e-btn--outline e-btn--sm basket-btn" href="${r}basket/" aria-label="资源篮">${icon('basket')}<span class="lbl">资源篮</span><span class="count" data-basket-count data-n="0">0</span></a>
@@ -104,6 +106,7 @@ for (const { lesson } of L) for (const c of lesson.columns) for (const b of c.bl
   const colCounts = book.columns.map((c) => ({ c, n: L.reduce((a, { lesson }) => a + (lesson.columns.find((x) => x.id === c.编号)?.blocks.length || 0), 0) }));
   const body = `<div class="wrap">
   <section class="hero">
+    <span class="mark mark--hero" aria-hidden="true"></span>
     <h1>${e(book.title)}</h1>
     <div class="orn" aria-hidden="true"><i></i><s></s><i></i></div>
     <p class="hero-sub">人教版 · 开放资源版</p>
@@ -325,6 +328,8 @@ write('404.html', layout({ title: '找不到页面', depth: 0, body: `<div class
 
 // ── 静态文件 ──
 copyDir(path.join(ROOT, 'site/assets'), 'assets');
+// 标识（源文件在 logo/）
+for (const [from, to] of [['logo-icon.svg', 'assets/logo-icon.svg'], ['favicon/favicon.ico', 'favicon.ico'], ['favicon/favicon-180x180.png', 'assets/apple-touch-icon.png']]) fs.copyFileSync(path.join(ROOT, 'logo', from), path.join(DIST, to));
 copyDir(path.join(ROOT, 'site/vendor/elwina'), 'vendor/elwina');
 fs.mkdirSync(path.join(DIST, 'vendor/katex'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'node_modules/katex/dist/katex.min.css'), path.join(DIST, 'vendor/katex/katex.min.css'));
