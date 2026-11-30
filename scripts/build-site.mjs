@@ -46,6 +46,21 @@ const ICON = {
 const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
 // ── 页面骨架 ──
+// 进哪一册，整站（含标识和浏览器图标）就用哪一册的颜色：
+// 分册页记下本册；素材库、搜索、资源篮等沿用最近进过的那一册；回首页恢复系列紫。
+// 放在 <head> 里先执行，避免打开时颜色闪一下；从后退缓存恢复时重新套一次。
+const volColors = Object.fromEntries(book.volumes.map((v) => [v.id, v.color]));
+function themeScript(r, vol, isHome) {
+  const mode = vol ? JSON.stringify(vol.id) : isHome ? "'home'" : "''";
+  return `(function(){var C=${JSON.stringify(volColors)},M=${mode},K='parmanna.vol';
+function paint(){var h=document.documentElement,id=C[M]?M:'';
+try{if(C[M])sessionStorage.setItem(K,M);else if(M==='home')sessionStorage.removeItem(K);else{var s=sessionStorage.getItem(K);if(C[s])id=s}}catch(e){}
+if(C[M])return;
+var i=document.querySelector('link[data-icon]'),o=document.querySelector('link[data-ico]');
+if(id){h.style.setProperty('--vol',C[id]);if(o)o.remove()}else h.style.removeProperty('--vol');
+if(i)i.href='${r}assets/'+(id?'logo-'+id:'logo-icon')+'.svg'}
+paint();addEventListener('pageshow',function(e){if(e.persisted)paint()})})()`;
+}
 function layout({ title, depth, current = null, body, desc = '', vol = null }) {
   const r = '../'.repeat(depth);
   const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['contribute/', '参与编写']];
@@ -56,8 +71,8 @@ function layout({ title, depth, current = null, body, desc = '', vol = null }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(title ? `${title} · ${book.title}` : `${book.title} · ${book.subtitle}`)}</title>
 <meta name="description" content="${e(desc || `${book.title}：高中物理（人教版）六册 111 节的教学设计与素材，开放编写，可检索、可勾选下载。`)}">
-<link rel="icon" href="${r}favicon.ico" sizes="48x48">
-<link rel="icon" href="${r}assets/logo-icon.svg" type="image/svg+xml">
+${vol ? '' : `<link rel="icon" href="${r}favicon.ico" sizes="48x48" data-ico>\n`}<link rel="icon" href="${r}assets/${vol ? `logo-${vol.id}` : 'logo-icon'}.svg" type="image/svg+xml" data-icon>
+<script>${themeScript(r, vol, current === '')}</script>
 <link rel="apple-touch-icon" href="${r}assets/apple-touch-icon.png">
 <script>try{var t=localStorage.getItem('parmanna.theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="${r}vendor/elwina/tokens.css">
@@ -329,6 +344,8 @@ write('404.html', layout({ title: '找不到页面', depth: 0, body: `<div class
 // ── 静态文件 ──
 copyDir(path.join(ROOT, 'site/assets'), 'assets');
 // 标识（源文件在 logo/）
+const iconSvg = fs.readFileSync(path.join(ROOT, 'logo/logo-icon.svg'), 'utf8');
+for (const v of book.volumes) write(`assets/logo-${v.id}.svg`, iconSvg.replaceAll('#8B0FA3', v.color));
 for (const [from, to] of [['logo-icon.svg', 'assets/logo-icon.svg'], ['favicon/favicon.ico', 'favicon.ico'], ['favicon/favicon-180x180.png', 'assets/apple-touch-icon.png']]) fs.copyFileSync(path.join(ROOT, 'logo', from), path.join(DIST, to));
 copyDir(path.join(ROOT, 'site/vendor/elwina'), 'vendor/elwina');
 fs.mkdirSync(path.join(DIST, 'vendor/katex'), { recursive: true });
