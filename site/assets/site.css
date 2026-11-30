@@ -1,5 +1,5 @@
 /* 网站版式照第一版印刷书：专色竖条标题、环节条、问题链框、重难点标签、三线加底表头的表格，
- * 宋体正文、黑体标题、仿宋提问与解答。专色按分册（--vol）走。
+ * 宋体正文、黑体标题、仿宋提问与解答。整站颜色和标识按分册（--vol）走，不在任何一册里时用系列紫。
  * 控件（按钮、输入框、浮条）沿用 vendor/elwina 里的基础样式，这里只改颜色。 */
 
 /* ── 颜色与字体 ── */
@@ -10,7 +10,8 @@
   --ink: #141414;
 }
 body.e-root {
-  --accent: var(--vol, #1F7F7D);
+  --accent: var(--vol, #8B0FA3);
+  --logo: var(--accent);
   --accent-dark: color-mix(in srgb, var(--accent) 70%, #000);
   --tint: color-mix(in srgb, var(--accent) 9%, #fff);
   --tint-mid: color-mix(in srgb, var(--accent) 26%, #fff);
@@ -20,6 +21,7 @@ body.e-root {
   --e-primary-ring: var(--tint-mid); --e-on-primary: #fff; --e-brand-deep: var(--accent-dark);
 }
 html.dark body.e-root {
+  --logo: color-mix(in srgb, var(--accent) 62%, #fff);
   --accent-dark: color-mix(in srgb, var(--accent) 50%, #fff);
   --tint: color-mix(in srgb, var(--accent) 22%, #1b1f20);
   --tint-mid: color-mix(in srgb, var(--accent) 50%, #1b1f20);
@@ -43,9 +45,8 @@ img { max-width: 100%; height: auto; }
 .top { background: var(--paper); border-bottom: 1px solid var(--tint-mid); position: sticky; top: 0; z-index: 20; }
 .top-in { max-width: 1160px; margin: 0 auto; padding: 0 16px; height: 54px; display: flex; align-items: center; gap: 16px; }
 .brand { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font-family: var(--song); font-weight: 600; font-size: 18px; white-space: nowrap; }
-/* 标识用蒙版上色：浅色主题系列紫，深色主题亮一档 */
-.mark { display: inline-block; width: 30px; height: 30px; flex: none; align-self: center; background: #8B0FA3; -webkit-mask: url("logo-icon.svg") center / contain no-repeat; mask: url("logo-icon.svg") center / contain no-repeat; }
-html.dark .mark { background: #D847F5; }
+/* 标识用蒙版上色，跟着当前分册色；深色主题亮一档 */
+.mark { display: inline-block; width: 30px; height: 30px; flex: none; align-self: center; background: var(--logo); -webkit-mask: url("logo-icon.svg") center / contain no-repeat; mask: url("logo-icon.svg") center / contain no-repeat; }
 .mark--hero { width: 76px; height: 76px; margin-bottom: 8px; }
 .brand:hover { text-decoration: none; }
 .brand small { font-family: var(--hei); font-size: 11px; font-weight: 500; color: var(--e-muted); }

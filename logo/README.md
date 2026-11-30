@@ -9,6 +9,6 @@
 | `logo-icon-512.png`、`logo-horizontal.png` | 位图版 |
 | `favicon/` | 网页图标（ico、16–512 px；180 px 为白底） |
 
-深色界面里图标可改用亮紫 `#D847F5`。
+网站里图标跟着分册色走（分册色见 `book.yml`），不在任何一册里时用系列紫；构建时按分册生成 `assets/logo-<编号>.svg`。
 
 名称与标识保留权利，不在本仓库的开源许可内，见根目录 `NOTICE.md`。
