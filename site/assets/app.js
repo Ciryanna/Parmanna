@@ -39,7 +39,7 @@
     $$('[data-basket-count-plain]').forEach((el) => { el.textContent = basket.length; });
     $$('[data-pick]').forEach((cb) => {
       cb.checked = has(cb.dataset.pick);
-      cb.closest('.blk, tr')?.classList.toggle('is-picked', cb.checked);
+      (cb.closest('.blk, .hit') || cb.closest('tr'))?.classList.toggle('is-picked', cb.checked);
     });
     const tray = $('[data-tray]');
     if (tray) tray.classList.toggle('show', basket.length > 0 && !location.pathname.includes('/basket'));
@@ -66,7 +66,10 @@
   if (spies.length && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((ents) => {
       for (const en of ents) if (en.isIntersecting) {
-        spies.forEach((a) => a.setAttribute('aria-current', String(a.dataset.spy === en.target.id)));
+        // 同一个大标题下的几个栏目共用一个目录项
+        let hit = null;
+        for (const s of $$('.col')) { if (spies.some((a) => a.dataset.spy === s.id)) hit = s.id; if (s === en.target) break; }
+        spies.forEach((a) => a.setAttribute('aria-current', String(a.dataset.spy === hit)));
       }
     }, { rootMargin: '-80px 0px -70% 0px' });
     $$('.col').forEach((s) => io.observe(s));
@@ -200,7 +203,7 @@
         const blocks = cache[lid].blocks.filter((b) => ids.includes(b.id));
         const v = vols[L.vol];
         return `<section class="basket-group" style="--vol:${v.color}"><h2><a href="${ROOT}${L.url}">${L.number} ${esc(L.title)}</a><span class="muted">${esc(v.name)} · ${blocks.length} 块</span></h2>
-          <div class="blks">${blocks.map((b) => b.html.replaceAll('@ROOT@', ROOT).replace('<div class="blk-h">', `<div class="blk-h"><button class="e-btn e-btn--ghost e-btn--sm no-print" style="order:2" data-drop="${b.id}">移出</button>`)).join('')}</div></section>`;
+          <div class="paper book">${blocks.map((b) => `<div class="basket-item"><button class="e-btn e-btn--ghost e-btn--sm drop no-print" data-drop="${b.id}">移出</button>${b.html.replaceAll('@ROOT@', ROOT)}</div>`).join('')}</div></section>`;
       }).join('');
     }
     list.addEventListener('click', (ev) => {

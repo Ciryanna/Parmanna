@@ -47,7 +47,7 @@ jobs:
       - uses: typst-community/setup-typst@v4
         with:
           typst-version: 0.15.1
-          cache-dependency-path: typst/digital.typ
+          cache-dependency-path: typst/book.typ
 
       # 字体约 120 MB，按清单缓存
       - name: 缓存字体

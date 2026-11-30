@@ -123,7 +123,7 @@ export function loadBook({ strict = false } = {}) {
   const colByFile = new Map(columns.map((c) => [c.file, c]));
   const problems = [];
   const out = {
-    title: book.书名, subtitle: book.副题, author: book.编著, typesetter: book.排版, version: book.版本,
+    title: book.书名, subtitle: book.副题, author: book.编著, typesetter: book.排版, version: book.版本, sign: book.前言落款,
     basis: book.依据, columns, volumes: [],
     // 在 GitHub Actions 里由工作流填入实际的 Pages 地址和仓库地址
     url: process.env.SITE_URL || book.网址,

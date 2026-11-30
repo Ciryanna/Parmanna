@@ -22,19 +22,20 @@ jobs:
       - name: 检查内容
         run: npm run check
 
-      - name: 生成网站
-        run: npm run build:site
-
       - uses: typst-community/setup-typst@v4
         with:
           typst-version: 0.15.1
-          cache-dependency-path: typst/digital.typ
+          cache-dependency-path: typst/book.typ
 
       - uses: actions/cache@v4
         with:
           path: .fonts
           key: fonts-${{ hashFiles('scripts/fetch-fonts.mjs') }}
       - run: npm run fonts
+
+      # 网页字体要从下载好的字体里裁，所以放在字体之后
+      - name: 生成网站
+        run: npm run build:site
 
       # 只排改到的那几节，快
       - name: 排改到的节
