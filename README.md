@@ -32,14 +32,19 @@ content/<册>/<章>/<节>/<栏目>.md    一个栏目一个文件，文件里每
 | `tools/migrate/` | 从第一版 Typst 书稿迁移过来用的一次性脚本，留档，不要再运行 |
 | `.github/workflows/` | 自动检查（PR）与自动出版（main） |
 
-## 自动出版的开关
+## 全流程在 GitHub 上
 
-仓库现在是私有的，放在免费版组织下，开不了 GitHub Pages。所以每次推送到 `main`，Actions 照样检查内容、排 PDF、生成网站，但成品只作为**构建产物**保存：在 Actions 的运行页面下载“数字版PDF”和“网站”两个压缩包，保留 30 天。
+| 步骤 | 在哪里 | 发生什么 |
+| --- | --- | --- |
+| 提建议、推荐素材 | Issues | “推荐素材”表单，不用会 Git |
+| 改内容 | 网页编辑或 fork，提 Pull Request | 自动检查格式、公式、图片路径，试排改到的节 |
+| 合并 | Pull Request | 合并到 `main` |
+| 出版 | Actions → Pages | 约两分钟后网站和 PDF 更新 |
+| 定版 | 打 `v*` 标签 | 六册 PDF 附到 Releases，作为可引用的版本 |
 
-要上线网站，满足下面任一条件后，在仓库 Settings → Pages 把来源设为 GitHub Actions，再到 Settings → Secrets and variables → Actions → Variables 加变量 `PAGES_ENABLED`，值为 `true`：
+网站地址：<https://ciryanna.github.io/Parmanna/>
 
-- 仓库改为公开；
-- 组织升级到 Team。
+fork 出去的仓库默认没开 Pages，流程照样跑，成品在 Actions 运行页面下载；要上线就在 Settings → Pages 把来源设为 GitHub Actions，再加仓库变量 `PAGES_ENABLED=true`。
 
 ## 本地运行
 
@@ -70,6 +75,8 @@ npm run serve        # 预览：http://localhost:4321/Parmanna/
 
 按 Elwina 设计规范的“屏幕”一类：亮紫管主操作、青管提示，靠 1px 边线分层，页面上下各一条墨紫边；分册色用规范里的“沉稳系列”，与第一版封面一致；有“紫夜”深色主题；手机宽度可用。
 
-## 版权
+## 许可
 
-见 [NOTICE.md](NOTICE.md)。
+- 文字内容：[CC BY-NC-SA 4.0](content/LICENSE.md)（署名、非商业性使用、相同方式共享）
+- 代码与版式：[MIT](LICENSE)
+- 部分图片来源尚未核实，**不在授权范围内**，见[图片来源待核](图片来源待核.md)与 [NOTICE.md](NOTICE.md)

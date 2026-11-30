@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { loadBook, allLessons } from './lib/content.mjs';
 
 const base = process.argv[2] || 'origin/main';
-const files = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean);
+// -z：git 默认把中文路径转义成 \345… 这种形式，用 \0 分隔拿原样路径
+const files = execFileSync('git', ['diff', '--name-only', '-z', `${base}...HEAD`], { encoding: 'utf8' }).split('\0').filter(Boolean);
 const book = loadBook();
 const ids = new Set();
 for (const { lesson } of allLessons(book)) if (files.some((f) => f.startsWith(lesson.dir + '/'))) ids.add(lesson.id);

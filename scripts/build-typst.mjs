@@ -48,7 +48,7 @@ function volumeTypst(vol) {
   s.push(`#page(header: none, footer: none, align(bottom, block(width: 100%, {
   set par(first-line-indent: 0pt, justify: false)
   set text(size: small-size)
-  [${book.title} · 人教版${vol.name}（数字版 ${book.version}）#linebreak()编著：${book.author}　排版：${book.typesetter}#linebreak()依据：${book.basis.课标}；${book.basis.教材}#linebreak()本书由 GitHub 仓库自动排版生成：#link(${tstr(book.repo)})[${book.repo.replace(/^https?:\/\//, '')}]#linebreak()在线版：#link(${tstr(site + '/')})[${site.replace(/^https?:\/\//, '')}]#linebreak()生成日期：${today}]
+  [${book.title} · 人教版${vol.name}（数字版 ${book.version}）#linebreak()编著：${book.author}　排版：${book.typesetter}#linebreak()依据：${book.basis.课标}；${book.basis.教材}#linebreak()本书由 GitHub 仓库自动排版生成：#link(${tstr(book.repo)})[${book.repo.replace(/^https?:\/\//, '')}]#linebreak()在线版：#link(${tstr(site + '/')})[${site.replace(/^https?:\/\//, '')}]#linebreak()文字内容按 #link("https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans")[CC BY-NC-SA 4.0] 授权；第三方图片版权归原权利人。#linebreak()生成日期：${today}]
 })))`);
   if (vol.preface) {
     const R = makeRenderer({ lessonDir: vol.dir });
