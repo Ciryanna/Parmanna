@@ -78,6 +78,8 @@ function layout({ title, depth, current = null, body, desc = '', vol = null }) {
   <span>编著 ${e(book.author)} · 排版 ${e(book.typesetter)}</span>
   <span>依据${e(book.basis.课标)}与${e(book.basis.教材)}</span>
   <span class="grow"></span>
+  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="license noopener">内容 CC BY-NC-SA 4.0</a>
+  <a href="${repo}/blob/main/NOTICE.md" target="_blank" rel="noopener">版权说明</a>
   <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>
   <a href="${r}contribute/">参与编写</a>
   <span>版本 ${e(book.version)} · ${today}</span>
@@ -362,7 +364,7 @@ write('basket/index.html', layout({ title: '资源篮', depth: 1, body: `<div cl
   const html = R.blocks(tree.children.filter((n) => !(n.type === 'heading' && n.depth === 1)).map((n) => (n.type === 'heading' ? { ...n, depth: n.depth - 1 } : n)))
     // 文件里写的是 GitHub 上的相对链接，网站上换成完整地址
     .replace(/href="\.\.\/\.\.\/(issues|pulls|blob|tree)\//g, `target="_blank" rel="noopener" href="${repo}/$1/`)
-    .replace(/href="(CONTRIBUTING\.md|NOTICE\.md|README\.md)"/g, `href="${repo}/blob/main/$1"`);
+    .replace(/href="(?!https?:|#|\/)([^"]*(?:\.md|LICENSE))"/g, (m, p) => `target="_blank" rel="noopener" href="${repo}/blob/main/${p}"`);
   write('contribute/index.html', layout({ title: '参与编写', depth: 1, current: 'contribute/', body: `<div class="wrap narrow">
     <h1 class="page-title">参与编写</h1>
     <p class="page-sub">内容都在 <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>里，改完合并后网站和 PDF 自动更新。不会用 Git 也可以<a href="${repo}/issues/new?template=resource.yml" target="_blank" rel="noopener">填表推荐素材</a>。</p>
