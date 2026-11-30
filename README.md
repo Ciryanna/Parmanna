@@ -27,7 +27,7 @@ content/<册>/<章>/<节>/<栏目>.md    一个栏目一个文件，文件里每
 | `schema/columns.yml` | 栏目表与信息行的键 |
 | `book.yml` | 书名、署名、版本、六册专色、网址 |
 | `typst/digital.typ` | 数字版版式 |
-| `site/` | 网站样式与脚本；`site/vendor/elwina/` 是 Elwina 设计规范的 tokens 与组件样式 |
+| `site/` | 网站样式与脚本；`site/vendor/elwina/` 提供按钮、输入框等控件的基础样式 |
 | `scripts/` | 读内容、排 PDF、生成网站、检查格式的脚本 |
 | `tools/migrate/` | 从第一版 Typst 书稿迁移过来用的一次性脚本，留档，不要再运行 |
 | `.github/workflows/` | 自动检查（PR）与自动出版（main） |
@@ -52,7 +52,7 @@ fork 出去的仓库默认没开 Pages，流程照样跑，成品在 Actions 运
 
 ```bash
 npm install
-npm run fonts        # 下载排版用字体到 .fonts/（思源宋体/黑体、霞鹜文楷、STIX Two，均为开源字体）
+npm run fonts        # 下载排版用字体到 .fonts/（思源宋体/黑体、朱雀仿宋、STIX Two，均为开源字体）
 npm run check        # 检查内容格式
 npm run build        # 排 PDF（约 1 分钟）+ 生成网站，输出在 dist/
 npm run serve        # 预览：http://localhost:4321/Parmanna/
@@ -60,20 +60,14 @@ npm run serve        # 预览：http://localhost:4321/Parmanna/
 
 只排一册或一节：`node scripts/build-typst.mjs b1`、`node scripts/build-typst.mjs b1-2-4`。
 
-## 数字版的排版
+## 版式
 
-版式交给社区包，不再手调：
+PDF 和网站都照第一版印刷书的样子：专色竖条标题、环节条、问题链框、重难点标签、三线加底表头的表格；思源宋体正文、思源黑体标题、朱雀仿宋排提问与解答。六册专色在 `book.yml`。
 
-- [ctyp](https://typst.app/universe/package/ctyp)：中文字体分工（宋体正文、黑体标题与粗体、楷体用于提示与解答）、西文覆盖、首行缩进、引号
-- [pointless-size](https://typst.app/universe/package/pointless-size)：中文字号（五号、小四……）
-- [mitex](https://typst.app/universe/package/mitex)：内容里的公式统一写 LaTeX，GitHub、网页（KaTeX）、PDF 三处都能渲染
-- [hydra](https://typst.app/universe/package/hydra)：页眉显示当前所在的节
+- **PDF**：`typst/book.typ` 由第一版的版式文件原样移植，组件、字号、20 pt 行距网格和中西文处理都没变；只改成单面（页眉左章右节、页码和书口章标固定在右侧、没有空白页和出血）。公式用 [mitex](https://typst.app/universe/package/mitex)，内容里写 LaTeX。
+- **网站**：节页按书的顺序和组件排，每个资源块可单独勾选；网页字体和 PDF 是同一套，构建时只裁出用到的字（约 2.7 MB，随站点分发）。样式在 `site/assets/site.css`。
 
-字体全部开源可商用；第一版用的系统仿宋改成了霞鹜文楷，正好绕开仿宋的授权问题。
-
-## 网站设计
-
-按 Elwina 设计规范的“屏幕”一类：亮紫管主操作、青管提示，靠 1px 边线分层，页面上下各一条墨紫边；分册色用规范里的“沉稳系列”，与第一版封面一致；有“紫夜”深色主题；手机宽度可用。
+改版式时注意：`book.typ` 里 20 pt 网格相关的常数是第一版实测标定的，不要随手改。
 
 ## 许可
 

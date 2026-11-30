@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadBook, allLessons, parseMd, ROOT } from './lib/content.mjs';
 import { makeHtmlRenderer, escHtml as e, katexErrors } from './lib/to-html.mjs';
+import { renderLessonHtml, cnum as cn } from './lib/lesson-html.mjs';
+import { buildWebfonts } from './lib/webfonts.mjs';
 
 const DIST = path.join(ROOT, 'dist');
 const book = loadBook();
@@ -12,7 +14,7 @@ const L = allLessons(book);
 const site = book.url.replace(/\/?$/, '/');
 const repo = book.repo.replace(/\/$/, '');
 const today = new Date().toISOString().slice(0, 10);
-const cn = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
 const colMeta = Object.fromEntries(book.columns.map((c) => [c.编号, c]));
 const lessonPath = (l) => `${l.vol}/${l.number.replace(/\./g, '-')}/`;
 const volPdf = (v) => `pdf/${encodeURIComponent(`${book.title}·人教版${v.name}·数字版.pdf`)}`;
@@ -39,6 +41,7 @@ const ICON = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
 };
 const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -58,10 +61,10 @@ function layout({ title, depth, current = null, body, desc = '', vol = null }) {
 <link rel="stylesheet" href="${r}vendor/elwina/tokens.css">
 <link rel="stylesheet" href="${r}vendor/elwina/elwina-ui.css">
 <link rel="stylesheet" href="${r}vendor/katex/katex.min.css">
+<link rel="stylesheet" href="${r}assets/fonts/fonts.css">
 <link rel="stylesheet" href="${r}assets/site.css">
 </head>
 <body class="e-root"${vol ? ` style="--vol:${vol.color}"` : ''}>
-<div class="edge"></div>
 <header class="top">
   <div class="top-in">
     <button class="e-btn e-btn--ghost e-btn--icon menu-btn" type="button" aria-label="菜单" data-menu>${icon('menu')}</button>
@@ -84,46 +87,10 @@ function layout({ title, depth, current = null, body, desc = '', vol = null }) {
   <a href="${r}contribute/">参与编写</a>
   <span>版本 ${e(book.version)} · ${today}</span>
 </div></footer>
-<div class="edge"></div>
 <script src="${r}assets/app.js" defer></script>
 </body>
 </html>
 `;
-}
-
-// ── 资源块 ──
-function badges(b, R) {
-  const out = [];
-  if (b.meta.类型) out.push(`<span class="e-badge">${R.inline(b.meta.类型.nodes)}</span>`);
-  if (b.meta.环节) out.push(`<span class="e-badge e-badge--outline">${R.inline(b.meta.环节.nodes)}</span>`);
-  if (b.meta.对标) out.push(`<span class="e-badge e-badge--accent">对标 ${R.inline(b.meta.对标.nodes)}</span>`);
-  if (b.meta.年级) out.push(`<span class="e-badge e-badge--outline">${R.inline(b.meta.年级.nodes)}</span>`);
-  return out.length ? `<div class="blk-meta">${out.join('')}</div>` : '';
-}
-function blockBody(b, col, R) {
-  if (col.id === 'wentilian' && b.nodes.length === 1 && b.nodes[0].type === 'list' && b.nodes[0].ordered) return R.qchain('核心问题', b.nodes[0]);
-  return R.blocks(b.nodes);
-}
-function blockHtml(b, col, l, R, { pick = true } = {}) {
-  const link = b.meta.链接;
-  const linkRow = link?.url ? `<div class="res-link">
-    <a class="e-btn e-btn--outline e-btn--sm" href="${e(link.url)}" target="_blank" rel="noopener">${icon('external')}打开${link.kind === 'search' ? '检索页' : '链接'}</a>
-    <span class="e-badge ${link.kind === 'search' ? 'e-badge--outline' : 'e-badge--success'}">${link.kind === 'search' ? '检索链接' : '直达链接'}</span>
-    <span class="lbl" data-url="${e(link.url)}">${e(link.label || link.url)}</span>
-    ${link.kind === 'search' ? `<a href="${editUrl(col.file)}" target="_blank" rel="noopener" class="no-print">补一个直达链接</a>` : ''}
-  </div>` : '';
-  const info = ['获取', '来源', '许可'].filter((k) => b.meta[k]).map((k) => `<div class="info"><b>${k}</b>${R.inline(b.meta[k].nodes)}</div>`).join('');
-  const time = b.meta.时间 ? `<span class="time">${R.inline(b.meta.时间.nodes)}</span>` : '';
-  const label = b.title || col.name;
-  return `<article class="blk${b.title ? "" : " blk--untitled"}" id="${b.id}" data-block="${b.id}">
-  <div class="blk-h">
-    <div class="tt">${b.title ? `<h3><a href="#${b.id}">${R.inline(b.titleNodes)}</a>${time}</h3>` : ''}${badges(b, R)}</div>
-    ${pick ? `<label class="pick" title="加入资源篮"><input type="checkbox" data-pick="${b.id}" aria-label="把「${e(label)}」加入资源篮"><span class="lbl">选用</span></label>` : ''}
-  </div>
-  ${info}
-  <div class="prose">${blockBody(b, col, R)}</div>
-  ${linkRow}
-</article>`;
 }
 
 const crumbs = (items) => `<nav class="crumbs" aria-label="位置">${items.map(([href, t], i) => (i ? '<span aria-hidden="true">/</span>' : '') + (href ? `<a href="${href}">${e(t)}</a>` : `<span>${e(t)}</span>`)).join('')}</nav>`;
@@ -137,38 +104,27 @@ for (const { lesson } of L) for (const c of lesson.columns) for (const b of c.bl
   const colCounts = book.columns.map((c) => ({ c, n: L.reduce((a, { lesson }) => a + (lesson.columns.find((x) => x.id === c.编号)?.blocks.length || 0), 0) }));
   const body = `<div class="wrap">
   <section class="hero">
-    <div>
-      <h1>${e(book.title)}</h1>
-      <p>人教版高中物理六册、111 节的教学设计与素材：课标、学情、教学流程、问题链、实验视频、情境、例题、物理学史。内容放在 GitHub 上开放编写，网站和 PDF 由脚本自动出版。</p>
-      <form class="big-search" action="search/" role="search">
-        <input class="e-input" name="q" type="search" placeholder="例如：自由落体 视频、超重失重 情境、楞次定律 例题" aria-label="搜索全书">
-        <button class="e-btn e-btn--lg" type="submit">${icon('search')}搜索</button>
-      </form>
-    </div>
-    <div class="stats">
-      <div><b>6</b><span>册</span></div>
-      <div><b>${L.length}</b><span>节</span></div>
-      <div><b>${nBlocks}</b><span>个资源块</span></div>
-      <div><b>${nRes}</b><span>条素材（${nDirect} 条直达）</span></div>
-    </div>
+    <h1>${e(book.title)}</h1>
+    <div class="orn" aria-hidden="true"><i></i><s></s><i></i></div>
+    <p class="hero-sub">人教版 · 开放资源版</p>
+    <form class="big-search" action="search/" role="search">
+      <input class="e-input" name="q" type="search" placeholder="例如：自由落体 视频、超重失重 情境" aria-label="搜索全书">
+      <button class="e-btn e-btn--lg" type="submit">${icon('search')}搜索</button>
+    </form>
+    <p class="stats"><span><b>6</b> 册</span><span><b>${L.length}</b> 节</span><span><b>${nBlocks}</b> 个资源块</span><span><b>${nRes}</b> 条素材（${nDirect} 条直达）</span></p>
   </section>
+
+  <div class="vols">${book.volumes.map((v, i) => {
+    const ls = v.chapters.flatMap((c) => c.lessons);
+    return `<div class="vol" style="--vol:${v.color}">
+      <a class="cover" href="${v.id}/"><span class="cover-no">0${i + 1}</span><span class="cover-name">${e(v.name)}</span><span class="cover-meta">${v.chapters.length} 章 ${ls.length} 节</span></a>
+      <ul class="vol-chaps">${v.chapters.map((c) => `<li><a href="${v.id}/#ch${c.digit}"><b>第${cn[+c.digit]}章</b><span>${e(c.title)}</span></a></li>`).join('')}</ul>
+      <a class="vol-pdf" href="${volPdf(v)}">${icon('download')}整册 PDF</a>
+    </div>`;
+  }).join('')}</div>
 
   <h2 class="sec-title">按栏目找</h2>
   <div class="chips">${colCounts.map(({ c, n }) => `<a class="chip" href="search/?col=${c.编号}">${e(c.名称)}<span class="n">${n}</span></a>`).join('')}</div>
-
-  <h2 class="sec-title">六册</h2>
-  <div class="vols">${book.volumes.map((v) => {
-    const ls = v.chapters.flatMap((c) => c.lessons);
-    return `<div class="vol" style="--vol:${v.color}">
-      <div class="vol-bar"></div>
-      <div class="vol-main">
-        <h3><a href="${v.id}/">人教版 ${e(v.name)}</a></h3>
-        <div class="muted">${v.chapters.length} 章 · ${ls.length} 节 · ${ls.reduce((a, l) => a + l.columns.reduce((b, c) => b + c.blocks.length, 0), 0)} 个资源块</div>
-        <ul class="vol-chaps">${v.chapters.map((c) => `<li><a href="${v.id}/#ch${c.digit}">第${cn[+c.digit]}章 ${e(c.title)}</a></li>`).join('')}</ul>
-      </div>
-      <div class="vol-side"><span class="vol-tag">${e(v.module)}</span><a class="e-btn e-btn--outline e-btn--sm" href="${volPdf(v)}">${icon('download')}PDF</a></div>
-    </div>`;
-  }).join('')}</div>
 
   <h2 class="sec-title">怎么用</h2>
   <div class="steps">
@@ -180,22 +136,20 @@ for (const { lesson } of L) for (const c of lesson.columns) for (const b of c.bl
   write('index.html', layout({ title: '', depth: 0, current: '', body }));
 }
 
-// ── 册页 ──
+// ── 册页：章导页色块 + 目录 ──
 for (const v of book.volumes) {
+  const nLessons = v.chapters.reduce((a, c) => a + c.lessons.length, 0);
   const body = `<div class="wrap narrow">
   ${crumbs([['../', '首页'], [null, `人教版 ${v.name}`]])}
-  <h1 class="page-title">人教版 ${e(v.name)}</h1>
-  <p class="page-sub">${e(v.module)} · ${v.chapters.length} 章 ${v.chapters.reduce((a, c) => a + c.lessons.length, 0)} 节 · <a href="../${volPdf(v)}">下载本册数字版 PDF</a></p>
+  <header class="vol-head"><div><p>${e(v.module)} · ${v.chapters.length} 章 ${nLessons} 节</p><h1>人教版　${e(v.name)}</h1></div><a class="vol-dl" href="../${volPdf(v)}">${icon('download')}整册 PDF</a></header>
+  <div class="paper contents">
   ${v.chapters.map((c) => `<section class="chap" id="ch${c.digit}">
-    <h2><span class="k">第${cn[+c.digit]}章</span>${e(c.title)}</h2>
-    <div class="rows">${c.lessons.map((l) => {
-      const n = l.columns.reduce((a, x) => a + x.blocks.length, 0);
-      const r = l.columns.find((x) => x.resource)?.blocks.length || 0;
-      return `<div class="row"><span class="num">${l.number}</span><div class="t"><a href="${l.number.replace(/\./g, '-')}/">${e(l.title)}</a><small>${n} 个资源块 · ${r} 条素材</small></div><div class="act"><a class="e-btn e-btn--ghost e-btn--sm" href="../${lessonPdf(l)}" aria-label="下载 ${l.number} PDF">${icon('download')}PDF</a></div></div>`;
-    }).join('')}</div>
+    <h2><span class="k">第${cn[+c.digit]}章</span><span>${e(c.title)}</span></h2>
+    <ol>${c.lessons.map((l) => `<li><a class="entry" href="${l.number.replace(/\./g, '-')}/"><b>§${l.number}</b><span>${e(l.title)}</span><i></i></a><a class="pdf" href="../${lessonPdf(l)}" aria-label="下载 ${l.number} PDF">PDF</a></li>`).join('')}</ol>
   </section>`).join('')}
-  ${v.preface ? `<h2 class="sec-title">前言</h2><div class="doc prose">${makeHtmlRenderer().blocks(v.preface.children.filter((n) => !(n.type === 'heading' && n.depth === 1)))}<p style="text-align:right">${e(book.author)}</p></div>` : ''}
-  ${v.appendix.length ? `<h2 class="sec-title">附录</h2>${v.appendix.map((a) => `<details class="doc" style="margin-bottom:8px"><summary><b>${e(a.title)}</b></summary><div class="prose">${makeHtmlRenderer().blocks(a.tree.children.filter((n) => !(n.type === 'heading' && n.depth === 1)))}</div></details>`).join('')}` : ''}
+  </div>
+  ${v.preface ? `<h2 class="sec-title">前言</h2><div class="paper book prose">${makeHtmlRenderer().blocks(v.preface.children.filter((n) => !(n.type === 'heading' && n.depth === 1)))}<p class="sign">${e(book.author)}</p></div>` : ''}
+  ${v.appendix.length ? `<h2 class="sec-title">附录</h2>${v.appendix.map((a) => `<details class="paper"><summary>${e(a.title)}</summary><div class="book">${makeHtmlRenderer().blocks(a.tree.children.filter((n) => !(n.type === 'heading' && n.depth === 1)))}</div></details>`).join('')}` : ''}
 </div>`;
   write(`${v.id}/index.html`, layout({ title: `人教版${v.name}`, depth: 1, body, vol: v }));
 }
@@ -204,19 +158,11 @@ for (const v of book.volumes) {
 const searchRows = [];
 const lessonIndex = [];
 L.forEach(({ vol, chap, lesson: l }, idx) => {
-  const counters = { fig: 0, tbl: 0 };
-  const R = makeHtmlRenderer({ counters });
   const prev = L[idx - 1]?.lesson, next = L[idx + 1]?.lesson;
-  const cols = l.columns.map((c) => {
-    const cm = colMeta[c.id];
-    return `<section class="col" id="${c.id}">
-      <div class="col-h"><span class="k">${cm.序号}</span><h2>${e(c.name)}</h2><span class="muted">${c.blocks.length} 块</span><a class="edit" href="${editUrl(c.file)}" target="_blank" rel="noopener">${icon('pencil')}改这一栏</a></div>
-      <div class="blks">${c.blocks.map((b) => blockHtml(b, c, l, R)).join('')}</div>
-    </section>`;
-  }).join('');
-  const toc = `<aside class="toc" aria-label="栏目">
-    <p class="toc-h">本节栏目</p>
-    <ol>${l.columns.map((c) => `<li><a href="#${c.id}" data-spy="${c.id}">${e(c.name)}<span class="n">${c.blocks.length}</span></a></li>`).join('')}</ol>
+  const page = renderLessonHtml(l, book.columns, { editUrl, icon });
+  const toc = `<aside class="toc" aria-label="本节目录">
+    <p class="toc-h">本节目录</p>
+    <ol>${page.toc.map((t) => `<li><a href="#${t.id}" data-spy="${t.id}"><b>${t.num}、</b>${e(t.title)}</a></li>`).join('')}</ol>
     <div class="toc-tools">
       <button class="e-btn e-btn--outline e-btn--sm" type="button" data-pick-all>${icon('check')}选用本节全部</button>
       <a class="e-btn e-btn--outline e-btn--sm" href="../../${lessonPdf(l)}">${icon('download')}本节 PDF</a>
@@ -224,16 +170,19 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
     </div>
   </aside>`;
   const body = `<div class="wrap">
-  ${crumbs([['../../', '首页'], ['../', `人教版 ${vol.name}`], [`../#ch${chap.digit}`, `第${cn[+chap.digit]}章 ${chap.title}`]])}
   <div class="lesson">
     ${toc}
-    <div>
-      <div class="lesson-head"><h1><span class="num">${l.number}</span>${e(l.title)}</h1>
-        <div class="act"><a class="e-btn e-btn--outline e-btn--sm" href="../../${lessonPdf(l)}">${icon('download')}下载本节 PDF</a></div></div>
-      ${cols}
+    <div class="lesson-main">
+      ${crumbs([['../../', '首页'], ['../', `人教版 ${vol.name}`], [`../#ch${chap.digit}`, `第${cn[+chap.digit]}章 ${chap.title}`]])}
+      <article class="paper book">
+        <span class="thumb" aria-hidden="true">${chap.digit}</span>
+        <div class="running"><span>第${cn[+chap.digit]}章　${e(chap.title)}</span><a href="../../${lessonPdf(l)}">本节 PDF</a></div>
+        <header class="sec-head"><h1><span class="sect">§</span> ${l.number}　${e(l.title)}</h1><div class="orn" aria-hidden="true"><i></i><s></s><i></i></div></header>
+        ${page.html}
+      </article>
       <nav class="pager" aria-label="上一节、下一节">
-        ${prev ? `<a href="../../${lessonPath(prev)}"><small>上一节</small>${prev.number} ${e(prev.title)}</a>` : '<span></span>'}
-        ${next ? `<a class="next" href="../../${lessonPath(next)}"><small>下一节</small>${next.number} ${e(next.title)}</a>` : ''}
+        ${prev ? `<a href="../../${lessonPath(prev)}"><small>上一节</small>§ ${prev.number} ${e(prev.title)}</a>` : '<span></span>'}
+        ${next ? `<a class="next" href="../../${lessonPath(next)}"><small>下一节</small>§ ${next.number} ${e(next.title)}</a>` : ''}
       </nav>
     </div>
   </div>
@@ -242,13 +191,13 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
   copyDir(path.join(ROOT, l.dir, 'assets'), `${lessonPath(l)}assets`);
 
   // 资源篮用的每节数据：HTML 里的图片改成从站点根算起；Markdown 里的图片改成完整网址
-  const R2 = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 } });
-  const blocks = l.columns.flatMap((c) => c.blocks.map((b) => ({
-    id: b.id, col: c.id, title: b.title || c.name,
-    html: blockHtml(b, c, l, R2, { pick: false }).replace(/(src=")assets\//g, `$1@ROOT@${lessonPath(l)}assets/`),
+  const colName = Object.fromEntries(book.columns.map((c) => [c.编号, c.名称]));
+  const blocks = page.singles.map(({ b, col, html }) => ({
+    id: b.id, col, title: b.title || colName[col],
+    html: html.replace(/(src=")assets\//g, `$1@ROOT@${lessonPath(l)}assets/`).replace(/href="#/g, `href="@ROOT@${lessonPath(l)}#`),
     md: b.md.replace(/\]\(assets\//g, `](${site}${lessonPath(l)}assets/`),
     link: b.meta.链接?.url || null,
-  })));
+  }));
   write(`data/lessons/${l.id}.json`, JSON.stringify({ id: l.id, blocks }));
   lessonIndex.push({ id: l.id, vol: vol.id, number: l.number, title: l.title, url: lessonPath(l), pdf: lessonPdf(l) });
   for (const c of l.columns) for (const b of c.blocks) searchRows.push([b.id, idx, c.id, b.title || '', b.searchText.replace(/\s+/g, ' ')]);
@@ -382,6 +331,18 @@ fs.copyFileSync(path.join(ROOT, 'node_modules/katex/dist/katex.min.css'), path.j
 copyDir(path.join(ROOT, 'node_modules/katex/dist/fonts'), 'vendor/katex/fonts');
 fs.copyFileSync(path.join(ROOT, 'node_modules/jszip/dist/jszip.min.js'), path.join(DIST, 'vendor/jszip.min.js'));
 write('.nojekyll', '');
+
+// 网页字体：收集站点里用到的全部文字
+const texts = [];
+(function walkDir(d) {
+  for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, f.name);
+    if (f.isDirectory()) { if (f.name !== 'pdf' && f.name !== 'vendor') walkDir(p); } else if (/\.(html|json|js)$/.test(f.name)) texts.push(fs.readFileSync(p, 'utf8'));
+  }
+})(DIST);
+const fontCss = await buildWebfonts(path.join(DIST, 'assets/fonts'), texts);
+if (!fontCss) console.warn('提醒：.fonts/ 里字体不全（先运行 npm run fonts），网页将使用系统字体');
+write('assets/fonts/fonts.css', fontCss || '/* 未生成网页字体 */\n');
 
 const errs = katexErrors();
 if (errs.length) { console.error(`公式渲染失败 ${errs.length} 处：\n` + errs.slice(0, 20).join('\n')); process.exitCode = 1; }
