@@ -198,7 +198,7 @@
       let num = text(font: roman, size: 9pt, weight: 700, fill: accent-dark, counter(page).display())
       let mark = box(width: 10mm, height: 1.2pt, baseline: -2.6pt, fill: accent)
       grid(columns: (1fr, auto), align: (left, right),
-        if online != none { link(online, text(font: hei, size: 8pt, fill: luma(45%))[在线版与更多资源]) },
+        if online != none { link(online, box(image("/logo/logo-icon.svg", width: 10pt), baseline: 2.4pt) + h(4pt) + text(font: hei, size: 8pt, fill: luma(45%))[在线版与更多资源]) },
         mark + h(5pt) + num)
     })
   show heading: it => it.body

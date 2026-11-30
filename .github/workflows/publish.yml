@@ -12,6 +12,7 @@ on:
       - 'typst/**'
       - 'scripts/**'
       - 'site/**'
+      - 'logo/**'
       - 'book.yml'
       - 'CONTRIBUTING.md'
       - 'package*.json'
