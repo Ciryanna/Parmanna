@@ -14,7 +14,7 @@ const injectPick = (row, pill) => row.replace(/<\/td>\s*$/, `${pill}</td>`);
 
 export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
   const meta = Object.fromEntries(columns.map((c) => [c.编号, c]));
-  const R = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 } });
+  const R = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 }, baseDir: lesson.dir });
   const singles = [];
   const toc = [];
   const out = [];

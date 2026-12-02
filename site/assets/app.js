@@ -15,6 +15,18 @@
     t.textContent = msg; t.hidden = false;
     clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 2200);
   };
+  // 图片占位：补接在脚本运行前已完成加载的图片，以及资源篮动态插入的图片
+  const initImages = (scope = document) => {
+    $$('.fig-frame img', scope).forEach((img) => {
+      const box = img.parentElement;
+      if (!box) return;
+      if (img.complete) box.classList.add(img.naturalWidth > 0 ? 'is-loaded' : 'is-error');
+      else {
+        img.addEventListener('load', () => box.classList.add('is-loaded'), { once: true });
+        img.addEventListener('error', () => box.classList.add('is-error'), { once: true });
+      }
+    });
+  };
 
   // ── 主题 ──
   $('[data-theme-toggle]')?.addEventListener('click', () => {
@@ -424,6 +436,7 @@
         return `<section class="basket-group" style="--vol:${v.color}"><h2><a href="${ROOT}${L.url}">${L.number} ${esc(L.title)}</a><span class="muted">${esc(v.name)} · ${countOf(items)} 块</span></h2>
           <div class="paper book">${body}</div></section>`;
       }).join('');
+      initImages(list);
     }
     list.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-drop]'); if (!b) return;
@@ -491,5 +504,6 @@
     render().then(sync);
   }
 
+  initImages();
   sync();
 })();
