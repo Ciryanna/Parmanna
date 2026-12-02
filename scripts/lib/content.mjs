@@ -8,6 +8,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkFrontmatter from 'remark-frontmatter';
+import { splitSubs } from './subblocks.mjs';
 
 export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
 const md = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkFrontmatter, ['yaml']);
@@ -170,6 +171,10 @@ export function loadBook({ strict = false } = {}) {
             b.id = `${lesson.id}-${col.编号}-${i + 1}`;
             b.col = col.编号;
             b.md = src.slice(b.span[0], b.span[1]); // 原文，资源篮导出 Markdown 用
+            // 小块：大块里面还能单独选用的小单元（规则见 subblocks.mjs）；每个小块的编号是“大块编号-序号”
+            const mode = columns.find((x) => x.编号 === col.编号)?.细分;
+            b.subs = mode ? splitSubs(mode, b, src, plain) : [];
+            b.subs.forEach((s, j) => { s.id = `${b.id}-${j + 1}`; s.parent = b.id; s.col = col.编号; s.meta = {}; s.searchText = s.text; });
           });
           lesson.columns.push({ id: col.编号, name: col.名称, resource: !!col.资源, file: `${rel}/${col.file}`, blocks });
         }

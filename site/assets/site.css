@@ -279,7 +279,19 @@ a.r-title { display: block; font-weight: 600; color: var(--ink) !important; }
 .book div.blk > .pick { position: absolute; right: -34px; top: 6px; padding: 2px; opacity: .45; }
 .book div.blk:hover > .pick, .book div.blk > .pick:focus-within, .book div.blk.is-picked > .pick { opacity: 1; }
 .book div.blk > .stage:first-of-type + * { margin-top: 0; }
-.tbl tbody.blk.is-picked td, .tbl tbody.blk:target td { background: var(--tint); }
+.tbl tbody.blk.is-picked td, .tbl tbody.blk:target td, .tbl tbody.sub.is-picked td, .tbl tbody.sub:target td { background: var(--tint); }
+
+/* 小块：大块里面单独能选的小单元，勾选框比大块的小一号，贴在自己第一行的右边 */
+.book .sub { position: relative; scroll-margin-top: 70px; }
+.pick--sub input { width: 14px; height: 14px; border-width: 1.3px; }
+.pick--sub input:checked::after { width: 8px; height: 4px; }
+.book div.sub > .pick { position: absolute; right: -33px; top: 7px; padding: 2px; opacity: .38; }
+.book div.sub:hover > .pick, .book div.sub > .pick:focus-within, .book div.sub.is-picked > .pick { opacity: 1; }
+.book div.sub:target::before, .book div.sub.is-picked::before { content: ""; position: absolute; left: -12px; top: 5px; bottom: 5px; width: 2px; border-radius: 2px; background: var(--accent); opacity: .7; }
+.tbl td.pk .pick--sub { opacity: .5; } .tbl tbody.sub:hover td.pk .pick--sub, .tbl tbody.sub.is-picked td.pk .pick--sub { opacity: 1; }
+/* 大块里只选了一部分小块：勾选框显示一道横线 */
+.pick input:indeterminate { background: var(--accent); border-color: var(--accent); }
+.pick input:indeterminate::after { content: ""; width: 8px; height: 2px; background: #fff; border-radius: 1px; }
 
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .pager a { display: grid; gap: 2px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font-family: var(--song); max-width: 48%; }
@@ -383,6 +395,8 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
   .sec-head h1 { font-size: 23px; }
   .book { text-align: left; }
   .book div.blk > .pick { right: -26px; opacity: 1; }
+  .book div.sub > .pick { right: -25px; opacity: .8; }
+  .book div.sub.is-picked::before { left: -8px; }
   .book div.blk.is-picked::before { left: -10px; }
   .stage { flex-wrap: wrap; }
   .stage .time { width: 100%; padding: 0 12px 6px; }
@@ -415,3 +429,8 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* 资源篮：只选了几个小块时，前面带一个大块标题 */
+.basket-parent { margin: 14px 0 4px; font-size: 14px; color: var(--accent); font-weight: 700; }
+.basket-parent .muted { font-weight: 400; margin-left: 6px; font-size: 12px; }
+.basket-item--sub { padding-left: 10px; border-left: 2px solid var(--accent); margin: 4px 0; }

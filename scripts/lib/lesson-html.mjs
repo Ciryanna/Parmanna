@@ -6,6 +6,9 @@ import { makeHtmlRenderer, stripLead, escHtml as e } from './to-html.mjs';
 export const cnum = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六'];
 const linkLabel = (url, label) => (!label || /^https?:\/\//.test(label) ? url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0] : label);
 
+// 单独拿出来（资源篮）的 HTML 里不要勾选框
+const noPick = (h) => h.replace(/<label class="pick[^"]*"[^>]*>[\s\S]*?<\/label>/g, '');
+
 export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
   const meta = Object.fromEntries(columns.map((c) => [c.编号, c]));
   const R = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 } });
@@ -13,7 +16,12 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
   const toc = [];
   const out = [];
 
-  const pickBox = (b, name) => `<label class="pick" title="加入资源篮"><input type="checkbox" data-pick="${b.id}" aria-label="把「${e(name)}」加入资源篮"></label>`;
+  // 大块的勾选框选中整个大块（里面的小块都算选中）；小块的勾选框（带 data-parent）只选这一小块
+  const pickBox = (b, name) => {
+    const sub = !!b.parent;
+    const tip = sub ? '选用这一小块' : b.subs?.length ? '选用整个大块（含全部小块）' : '加入资源篮';
+    return `<label class="pick${sub ? ' pick--sub' : ''}" title="${tip}"><input type="checkbox" data-pick="${b.id}"${sub ? ` data-parent="${b.parent}"` : ''} aria-label="把「${e(name)}」加入资源篮"></label>`;
+  };
   const edit = (col) => `<a class="edit" href="${editUrl(col.file)}" target="_blank" rel="noopener" title="在 GitHub 上改这一栏">${icon('pencil')}<span>改</span></a>`;
 
   let major = 0, last = null, sub = 0;
@@ -38,8 +46,13 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
     const title = (b) => R.inline(b.titleNodes);
     const label = (b) => (b.title ? `<h4 class="label">${title(b)}</h4>` : '');
     // 一个普通资源块：勾选框 + 内容
+    // 小块：自己有编号、勾选框和单独导出的 HTML
+    const subWrap = (sub, inner) => {
+      singles.push({ b: sub, col: col.id, parent: sub.parent, html: `<div class="sub">${inner}</div>` });
+      return `<div class="sub" id="${sub.id}">${pickBox(sub, sub.title)}${inner}</div>`;
+    };
     const wrap = (b, inner) => {
-      singles.push({ b, col: col.id, html: `<div class="blk">${inner}</div>` });
+      singles.push({ b, col: col.id, html: `<div class="blk">${noPick(inner)}</div>` });
       return `<div class="blk" id="${b.id}">${pickBox(b, name(b))}${inner}</div>`;
     };
     const generic = (b) => wrap(b, label(b) + R.blocks(b.nodes));
@@ -85,15 +98,16 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
           const kind = b.title === '教学重点' ? '重点' : b.title === '教学难点' ? '难点' : null;
           const list = b.nodes.length === 1 && b.nodes[0].type === 'list' ? b.nodes[0] : null;
           if (kind && list) {
-            return wrap(b, list.children.map((li) => {
+            return wrap(b, list.children.map((li, i) => {
               const p = li.children[0];
               const code = p.children[0]?.type === 'strong' ? plain(p.children[0]) : '';
               const rest = code ? stripLead(p.children.slice(1), /^\s+/) : p.children;
-              return `<div class="keypoint"><span><span class="chip ${kind === '重点' ? 'chip--solid' : 'chip--line'}">${kind}</span><b>${e(code)}</b></span><div>${R.inline(rest)}</div></div>`;
+              const html = `<div class="keypoint"><span><span class="chip ${kind === '重点' ? 'chip--solid' : 'chip--line'}">${kind}</span><b>${e(code)}</b></span><div>${R.inline(rest)}</div></div>`;
+              return b.subs[i] ? subWrap(b.subs[i], html) : html;
             }).join(''));
           }
           if (b.title === '突破策略' && list) {
-            return wrap(b, `<div class="strategies">${list.children.map((li) => `<div class="keypoint"><span><span class="chip chip--tint">策略</span><b>${++strategies}</b></span><div>${R.listItem(li)}</div></div>`).join('')}</div>`);
+            return wrap(b, `<div class="strategies">${list.children.map((li, i) => { const html = `<div class="keypoint"><span><span class="chip chip--tint">策略</span><b>${++strategies}</b></span><div>${R.listItem(li)}</div></div>`; return b.subs[i] ? subWrap(b.subs[i], html) : html; }).join('')}</div>`);
           }
           return generic(b);
         }).join('');
@@ -106,7 +120,7 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
           if (!mm) return generic(b);
           const time = b.meta.时间 ? `<span class="time">${icon('clock')}${R.inline(b.meta.时间.nodes)}</span>` : '';
           const bar = `<h3 class="stage"><span class="stage-k">${e(mm[1])}</span><span class="stage-t">${R.inline(stripLead(b.titleNodes, /^环节\S+\s+/))}</span>${time}</h3>`;
-          return wrap(b, bar + R.blocks(b.nodes));
+          return wrap(b, bar + (b.subs.length ? b.subs.map((u) => subWrap(u, R.blocks(u.nodes))).join('') : R.blocks(b.nodes)));
         }).join('');
         break;
 
@@ -146,6 +160,29 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
           if (!mm) return generic(b);
           return wrap(b, `<div class="exercise"><span class="ex-no">例 ${e(mm[1])}</span><div>${R.blocks(b.nodes)}</div></div>`);
         }).join('');
+        break;
+
+      case 'xueqing':
+        body = B.map((b) => {
+          const table = b.nodes.find((n) => n.type === 'table');
+          if (!b.subs.length || !table) return generic(b);
+          // 每一行是一个小块：行末有自己的勾选框
+          const al = table.align || [];
+          const cls = (i) => ((al.some(Boolean) ? al[i] : i === 0 ? 'center' : null) === 'center' ? ' class="c"' : '');
+          const [head, ...rows] = table.children;
+          const th = head.children.map((c) => `<th>${R.inline(c.children)}</th>`).join('');
+          const cells = (r) => r.children.map((c, i) => `<td${cls(i)}>${R.inline(c.children)}</td>`).join('');
+          const bodies = rows.map((r, i) => {
+            const u = b.subs[i];
+            singles.push({ b: u, col: col.id, parent: u.parent, html: `<div class="tbl-wrap"><table class="tbl tbl--xq"><thead><tr>${th}</tr></thead><tbody class="sub"><tr>${cells(r)}</tr></tbody></table></div>` });
+            return `<tbody class="sub" id="${u.id}"><tr>${cells(r)}<td class="pk">${pickBox(u, u.title)}</td></tr></tbody>`;
+          }).join('');
+          return wrap(b, label(b) + `<div class="tbl-wrap"><table class="tbl tbl--xq"><thead><tr>${th}<th class="pk"><span class="sr-only">选用</span></th></tr></thead>${bodies}</table></div>`);
+        }).join('');
+        break;
+
+      case 'shi':
+        body = B.map((b) => (b.subs.length ? wrap(b, label(b) + b.subs.map((u) => subWrap(u, R.blocks(u.nodes))).join('')) : generic(b))).join('');
         break;
 
       default:
