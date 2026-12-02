@@ -31,6 +31,9 @@
 
 // ── 分册专色（book.yml 的“专色”）────────────────────────────────────
 #let accent = rgb(sys.inputs.at("accent", default: "#1F7F7D"))
+// 标识也跟着分册色：build-typst.mjs 按分册生成带色的 SVG，用 --input 传进来
+#let logo-icon = sys.inputs.at("logo-icon", default: "/logo/logo-icon.svg")
+#let logo-horizontal = sys.inputs.at("logo-horizontal", default: "/logo/logo-horizontal.svg")
 
 // 专色及其网点浅色：深调用于正文中的专色文字，两档浅色用于底色块和细线。
 #let accent-dark = color.mix((accent, 70%), (black, 30%), space: rgb)
@@ -164,46 +167,13 @@
     align(center + horizon, text(font: hei, size: 13pt, weight: 700,
       fill: if inverted { accent } else { white }, chapter))))
 
-// title：PDF 文档标题，如 "高中物理教学举要·人教版必修一"。用法：#show: book.with(title: "…")
-// online：单节 PDF 页脚左侧的“在线版”链接
-#let book(body, title: "高中物理教学举要", author: "刘霄骁", online: none) = {
-  set document(title: title, author: author)
-  set text(font: song, size: type-size.body, weight: 400, lang: "zh", region: "CN",
-    fill: ink, top-edge: 0.88em, bottom-edge: 0.12em,
-    hyphenate: false, cjk-latin-spacing: auto)
-  // 10.5 pt 正文的实测基线间距为 20 pt，换段保持同一间距。
-  set par(justify: true, leading: leading-for(type-size.body, line-height.body),
-    spacing: leading-for(type-size.body, line-height.body),
-    first-line-indent: (amount: 2em, all: true))
-  set page(width: 210mm, height: 285mm,
-    margin: (x: side-margin, top: 23mm, bottom: 23mm),
-    header-ascent: 7mm, footer-descent: 8mm,
-    background: context {
-      let ch = current(<running-chapter>)
-      if ch != none { thumb-tab(chapter: ch.digit) }
-    },
-    header: context {
-      let ch = current(<running-chapter>)
-      let sec = current(<running-section>)
-      set par(first-line-indent: 0pt, justify: false)
-      let left-label = if ch != none { ch.header }
-      let right-label = if sec != none and sec.header != left-label { sec.header }
-      if left-label != none or right-label != none {
-        block(width: 100%, inset: (bottom: 4pt), stroke: (bottom: 0.5pt + tint-mid),
-          text(font: song, size: 8pt, fill: luma(40%), grid(columns: (1fr, auto), left-label, right-label)))
-      }
-    },
-    footer: context {
-      set par(first-line-indent: 0pt, justify: false)
-      let num = text(font: roman, size: 9pt, weight: 700, fill: accent-dark, counter(page).display())
-      let mark = box(width: 10mm, height: 1.2pt, baseline: -2.6pt, fill: accent)
-      grid(columns: (1fr, auto), align: (left, right),
-        if online != none { link(online, box(image("/logo/logo-icon.svg", width: 10pt), baseline: 2.4pt) + h(4pt) + text(font: hei, size: 8pt, fill: luma(45%))[在线版与更多资源]) },
-        mark + h(5pt) + num)
-    })
-  show heading: it => it.body
-  // 段首提示（情境导入、师生对话、质点：等）：专色深调粗黑体，下移到宋体高度。
-  show strong: it => hei-inline(it.body)
+// ── 字排：两套 ───────────────────────────────────────────────────────
+// 数字版默认用 Typst 自带的排法（标点挤压、中西文间距、避头尾），再补几条小修正：native-typography。
+// 第一版印刷书用的是手工调的一整套规则（全身标点、西文数字取整到整字、关系符间距等），
+// 为了严格的字格对齐；留在 print-typography，印刷第二版要用时编译加 --input typography=print。
+#let typography = sys.inputs.at("typography", default: "native")
+
+#let print-typography(body) = {
   // 行内公式按真实包围盒取高：带分式的行自然撑高，不与上下行重叠（不含公式的行仍严格 20 pt）。
   show math.equation: set text(font: math-font)
   show math.equation.where(block: true): set text(top-edge: "bounds", bottom-edge: "bounds")
@@ -300,6 +270,75 @@
     let cs = it.text.clusters()
     cs.at(0) + h(1em) + cs.at(2)
   }
+  body
+}
+
+#let native-typography(body) = {
+  show math.equation: set text(font: math-font)
+  // 以下是自带排法的几处小修正（对应 Typst 中文排版差距清单里的已知缺口）。
+  // 1. 间隔号不放行首（typst#6774）：前面粘一个词连接符。
+  show "·": it => [\u{2060}#it]
+  // 2. 减号 U+2212：中文字体里它是全角，前后会空一大截，改用西文字体。
+  show "−": set text(font: roman)
+  // 3. 西文、数字和行内公式相对汉字上移 0.4 pt：汉字字面中心比西文数字高约 0.05 字。
+  //    只作用于 10.5 pt 的宋体、仿宋正文；黑体标签、表格、短注里的西文不动（它们另有对齐）。
+  show regex("[A-Za-z0-9]+"): it => context {
+    let fam = lower(repr(text.font))
+    if calc.abs(text.size.to-absolute() - type-size.body) < 0.01pt and (fam.contains("serif sc") or fam.contains("fangsong")) { text(baseline: -latin-lift, it) } else { it }
+  }
+  // 4. 短的行内公式不在行尾断开（“1.3 ×”和“10⁴ km”不能分居两行）；特别长的才允许断。
+  show math.equation.where(block: false): it => context {
+    let eq = { set text(baseline: -latin-lift); it }
+    if measure(eq).width < 0.25 * text-width { box(eq) } else { eq }
+  }
+  // 根号、分式里自己画的横线不跟着文字上移，否则字形比横线高 0.4 pt，根号顶端会翘出一个台阶。
+  show math.root: set text(baseline: 0pt)
+  show math.frac: set text(baseline: 0pt)
+  // 行内公式与汉字之间的中西间距（typst#2703）在生成 Typst 源文件时补，见 scripts/lib/to-typst.mjs。
+  body
+}
+
+// title：PDF 文档标题，如 "高中物理教学举要·人教版必修一"。用法：#show: book.with(title: "…")
+// online：单节 PDF 页脚左侧的“在线版”链接
+#let book(body, title: "高中物理教学举要", author: "刘霄骁", online: none) = {
+  set document(title: title, author: author)
+  set text(font: song, size: type-size.body, weight: 400, lang: "zh", region: "CN",
+    fill: ink, top-edge: 0.88em, bottom-edge: 0.12em,
+    hyphenate: false, cjk-latin-spacing: auto)
+  // 10.5 pt 正文的实测基线间距为 20 pt，换段保持同一间距。
+  set par(justify: true, leading: leading-for(type-size.body, line-height.body),
+    spacing: leading-for(type-size.body, line-height.body),
+    first-line-indent: (amount: 2em, all: true))
+  set page(width: 210mm, height: 285mm,
+    margin: (x: side-margin, top: 23mm, bottom: 23mm),
+    header-ascent: 7mm, footer-descent: 8mm,
+    background: context {
+      let ch = current(<running-chapter>)
+      if ch != none { thumb-tab(chapter: ch.digit) }
+    },
+    header: context {
+      let ch = current(<running-chapter>)
+      let sec = current(<running-section>)
+      set par(first-line-indent: 0pt, justify: false)
+      let left-label = if ch != none { ch.header }
+      let right-label = if sec != none and sec.header != left-label { sec.header }
+      if left-label != none or right-label != none {
+        block(width: 100%, inset: (bottom: 4pt), stroke: (bottom: 0.5pt + tint-mid),
+          text(font: song, size: 8pt, fill: luma(40%), grid(columns: (1fr, auto), left-label, right-label)))
+      }
+    },
+    footer: context {
+      set par(first-line-indent: 0pt, justify: false)
+      let num = text(font: roman, size: 9pt, weight: 700, fill: accent-dark, counter(page).display())
+      let mark = box(width: 10mm, height: 1.2pt, baseline: -2.6pt, fill: accent)
+      grid(columns: (1fr, auto), align: (left, right),
+        if online != none { link(online, box(image(logo-icon, width: 10pt), baseline: 2.4pt) + h(4pt) + text(font: hei, size: 8pt, fill: luma(45%))[在线版与更多资源]) },
+        mark + h(5pt) + num)
+    })
+  show heading: it => it.body
+  // 段首提示（情境导入、师生对话、质点：等）：专色深调粗黑体，下移到宋体高度。
+  show strong: it => hei-inline(it.body)
+  show: if typography == "print" { print-typography } else { native-typography }
   body
 }
 

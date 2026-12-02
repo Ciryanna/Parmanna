@@ -7,7 +7,9 @@ const CJK = '\\u2e80-\\u9fff\\uff00-\\uffef\\u3000-\\u303f“”‘’';
 const softBreak = new RegExp(`([${CJK}])\\s*\\n\\s*(?=[${CJK}])`, 'g');
 // 普通文字一律写成 #text("…")，和旧书稿一样，不用转义标记字符
 export const ttext = (s) => {
-  const v = s.replace(softBreak, '$1').replace(/\s*\n\s*/g, ' ');
+  let v = s.replace(softBreak, '$1').replace(/\s*\n\s*/g, ' ');
+  // 数字与单位之间用不间断空格，“50”和“m”不会被拆到两行（自带排法不管这个；印刷模式靠手工规则）
+  if (typography === 'native') v = v.replace(/(\d) (?=[A-Za-zμΩ℃°])/g, '$1 ');
   return v ? `#text(${tstr(v)})` : '';
 };
 // 直接写网址的链接只显示域名，长网址会撑出表格
@@ -32,6 +34,14 @@ export function readCallout(q) {
   if (!remain.some((r) => r.type !== 'text' || r.value.trim())) remain = [];
   return { kind, rest: [...(remain.length ? [{ ...first, children: remain }] : []), ...q.children.slice(1)] };
 }
+
+const HAN = /[一-鿿]/;
+// 数字版默认用 Typst 自带字排；TYPOGRAPHY=print 时走第一版的手工规则（见 typst/book.typ）
+export const typography = process.env.TYPOGRAPHY === 'print' ? 'print' : 'native';
+// 公式后面紧跟的单位（可带一个空格）和一个收尾标点
+const TAIL = /^(?:[ \u00a0]?[A-Za-zμΩ℃°][A-Za-zμΩ℃°/·\u00b2\u00b3\u00b9\u207b]*)?[，。、；：？！）》】”’]?/;
+const UNITMATH = /^\\(mathrm|text)\{/;
+const GAP = typography === 'native' ? '#h(0.25em)' : '';
 
 export function makeRenderer({ lessonDir, counters = { fig: 0, tbl: 0 } }) {
   const asset = (url) => (/^https?:/.test(url) ? url : '/' + lessonDir + '/' + decodeURI(url));
@@ -60,11 +70,31 @@ export function makeRenderer({ lessonDir, counters = { fig: 0, tbl: 0 } }) {
         out += `#strong[${inline(n.children)}${ttext(colon)}]`;
         continue;
       }
+      // 数字和后面当单位用的公式（\mathrm{m/s}^{2}）之间的空格：改成不间断空格，“0.6”和“m/s²”不拆到两行。
+      if (typography === 'native' && n.type === 'text' && nodes[i + 1]?.type === 'inlineMath' && UNITMATH.test(nodes[i + 1].value)
+          && (/\d +$/.test(n.value) || (/^ +$/.test(n.value) && nodes[i - 1]?.type === 'inlineMath'))) {
+        nodes = [...nodes.slice(0, i), { ...n, value: n.value.replace(/ +$/, '\u00a0') }, ...nodes.slice(i + 1)];
+        n = nodes[i];
+      }
       // 公式后面紧跟单位：不断行，公式与文字用词连接符粘住（第一版同样处理）
       if (n.type === 'text' && nodes[i - 1]?.type === 'inlineMath') {
         const v = n.value.replace(/^ (?=[A-Za-zμΩ℃°])/, ' ');
-        out += `#[\\u{2060}]${ttext(v)}`;
+        out += `${HAN.test(v[0] || '') && !n.afterTail ? GAP : ''}#[\\u{2060}]${ttext(v)}`;
         continue;
+      }
+      // 行内公式与紧挨着的汉字之间补 1/4 字的中西间距（Typst 自带排法在公式两侧不加，typst#2703）；
+      // 原文里已经写了空格的不重复补。印刷模式靠第一版的手工规则，不补。
+      if (n.type === 'inlineMath' && nodes[i - 1]?.type === 'text' && HAN.test(nodes[i - 1].value.slice(-1))) out += GAP;
+      // 公式后面紧跟单位或收尾标点（“10⁻⁸ m”“）。”）：Typst 在公式和文字之间可能直接断行，
+      // 单位会被拆到下一行、标点会掉到行首。把它们和公式装进同一个盒子。
+      if (typography === 'native' && n.type === 'inlineMath' && nodes[i + 1]?.type === 'text') {
+        const m = TAIL.exec(nodes[i + 1].value);
+        if (m && m[0]) {
+          const take = m[0].replace(/^ /, '\u00a0');
+          nodes = [...nodes.slice(0, i + 1), { ...nodes[i + 1], value: nodes[i + 1].value.slice(m[0].length), afterTail: true }, ...nodes.slice(i + 2)];
+          out += `#box[${inline1(n)}${ttext(take)}]`;
+          continue;
+        }
       }
       out += inline1(n);
     }
