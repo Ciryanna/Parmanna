@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { loadBook, plain, ROOT } from './lib/content.mjs';
-import { makeRenderer, renderLesson, linkLabel, tstr, ttext, cnum } from './lib/to-typst.mjs';
+import { makeRenderer, renderLesson, linkLabel, typography, tstr, ttext, cnum } from './lib/to-typst.mjs';
 
 const args = process.argv.slice(2);
 const noCompile = args.includes('--no-compile');
@@ -73,7 +73,7 @@ function volumeTypst(vol) {
   const preface = vol.preface ? body(vol.preface).map((p) => `[${R.inline(p.children || [])}]`) : [];
   const link = (u) => `#link(${tstr(u)})[#text(fill: accent-dark)[${ttext(u.replace(/^https?:\/\//, ''))}]]`;
   const imprint = [
-    '#box(image("/logo/logo-horizontal.svg", width: 46mm))',
+    '#box(image(logo-horizontal, width: 46mm))',
     ttext(`${book.title} · 人教版${vol.name}（数字版 ${book.version}）`),
     ttext(`编著：${book.author}　排版：${book.typesetter}`),
     ttext(`依据：${book.basis.课标}；${book.basis.教材}`),
@@ -95,9 +95,20 @@ function volumeTypst(vol) {
   return out.join('\n\n') + '\n';
 }
 
-function compile(input, output, color) {
+// 每册一份带分册色的标识（源文件在 logo/，紫色 #8B0FA3 换成分册色）
+const LOGO_DIR = path.join(ROOT, 'build/logo');
+fs.mkdirSync(LOGO_DIR, { recursive: true });
+for (const v of book.volumes) {
+  for (const k of ['icon', 'horizontal']) {
+    const svg = fs.readFileSync(path.join(ROOT, `logo/logo-${k}.svg`), 'utf8');
+    fs.writeFileSync(path.join(LOGO_DIR, `logo-${k}-${v.id}.svg`), svg.replaceAll('#8B0FA3', v.color));
+  }
+}
+
+function compile(input, output, color, volId) {
   // 只用 .fonts/ 里的字体，本地与 CI 一致；专色按分册传入
-  const a = ['compile', '--ignore-system-fonts', '--root', ROOT, '--font-path', path.join(ROOT, '.fonts'), '--input', `accent=${color}`, input, output];
+  const a = ['compile', '--ignore-system-fonts', '--root', ROOT, '--font-path', path.join(ROOT, '.fonts'), '--input', `accent=${color}`, '--input', `typography=${typography}`,
+    '--input', `logo-icon=/build/logo/logo-icon-${volId}.svg`, '--input', `logo-horizontal=/build/logo/logo-horizontal-${volId}.svg`, input, output];
   try { execFileSync('typst', a, { stdio: ['ignore', 'inherit', 'inherit'] }); }
   catch { console.error(`编译失败：${path.relative(ROOT, input)}`); process.exitCode = 1; return false; }
   return true;
@@ -110,17 +121,17 @@ for (const vol of book.volumes) {
   for (const ch of vol.chapters) for (const l of ch.lessons) {
     fs.writeFileSync(path.join(vdir, `${l.number}.typ`), lessonTypst(l));
     fs.writeFileSync(path.join(vdir, `${l.number}.main.typ`), singleTypst(vol, ch, l));
-    if (!only.length || only.includes(l.id)) jobs.push({ in: path.join(vdir, `${l.number}.main.typ`), out: path.join(PDF, vol.id, `${l.id}.pdf`), color: vol.color, single: true });
+    if (!only.length || only.includes(l.id)) jobs.push({ in: path.join(vdir, `${l.number}.main.typ`), out: path.join(PDF, vol.id, `${l.id}.pdf`), color: vol.color, vol: vol.id, single: true });
   }
   fs.writeFileSync(path.join(OUT, `${vol.id}.typ`), volumeTypst(vol));
-  if (!only.length || only.includes(vol.id)) jobs.push({ in: path.join(OUT, `${vol.id}.typ`), out: path.join(PDF, `${book.title}·人教版${vol.name}·数字版.pdf`), color: vol.color });
+  if (!only.length || only.includes(vol.id)) jobs.push({ in: path.join(OUT, `${vol.id}.typ`), out: path.join(PDF, `${book.title}·人教版${vol.name}·数字版.pdf`), color: vol.color, vol: vol.id });
 }
 if (noCompile) { console.log(`已生成 ${jobs.length} 个 Typst 入口（未编译）`); process.exit(0); }
 let done = 0;
 const t0 = Date.now();
 for (const j of jobs) {
   fs.mkdirSync(path.dirname(j.out), { recursive: true });
-  if (!compile(j.in, j.out, j.color)) continue;
+  if (!compile(j.in, j.out, j.color, j.vol)) continue;
   done++;
   if (!j.single || done % 20 === 0) console.log(`[${done}/${jobs.length}] ${path.relative(ROOT, j.out)}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
