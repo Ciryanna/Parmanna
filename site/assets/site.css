@@ -236,9 +236,17 @@ ol.qchain li:not(:last-child)::after { content: ""; position: absolute; left: 11
 .book ul.options { list-style: none; margin: 0; padding: 0; }
 .book hr { border: 0; border-top: 1px dashed var(--tint-mid); margin: 14px 0; }
 
-/* 图 */
+/* 图：按原图比例预留灰色骨架占位，加载完平滑淡入 */
 .fig { margin: 16px 0; text-align: center; }
-.fig img { background: #fff; }
+.fig-frame { display: inline-block; max-width: 100%; vertical-align: top; position: relative; border-radius: 4px; overflow: hidden; background: var(--e-subtle); }
+.fig-frame:not(.is-loaded):not(.is-error) { aspect-ratio: var(--ar, 16 / 10); }
+.fig-frame:not(.is-loaded):not(.is-error)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--paper) 55%, transparent) 50%, transparent 100%); transform: translateX(-100%); animation: fig-shimmer 1.4s ease-in-out infinite; }
+@keyframes fig-shimmer { to { transform: translateX(100%); } }
+.fig-frame img { display: block; width: 100%; height: auto; opacity: 0; transition: opacity .22s ease; }
+.fig-frame.is-loaded { background: #fff; }
+.fig-frame.is-loaded img { opacity: 1; }
+.fig-frame.is-error { min-height: 48px; padding: 12px; }
+.fig-frame.is-error img { opacity: 1; }
 .fig figcaption { font-size: 13.5px; margin-top: 6px; line-height: 1.7; }
 .fig figcaption b, .tbl caption b { font: 700 13px var(--hei); color: var(--accent-dark); margin-right: 8px; }
 
@@ -479,10 +487,16 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
   .paper, article.paper, .basket-group > .paper { border: 0; padding: 0; }
   .book { font-size: 10.5pt; }
   .blk, .basket-item { break-inside: avoid-page; }
+  .fig-frame { background: #fff !important; aspect-ratio: auto !important; }
+  .fig-frame::after { display: none !important; }
+  .fig-frame img { opacity: 1 !important; }
   a { color: inherit; }
 }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .fig-frame::after { animation: none !important; display: none; }
+}
 
 /* 资源篮：只选了几个小块时，前面带一个大块标题 */
 .basket-parent { margin: 14px 0 4px; font-size: 14px; color: var(--accent); font-weight: 700; }

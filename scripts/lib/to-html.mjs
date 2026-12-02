@@ -1,7 +1,50 @@
 // Markdown 语法树 → 网页 HTML。组件和第一版书稿一一对应（环节条、问题链、重难点标签……），
 // 样式在 site/assets/site.css。公式在构建时用 KaTeX 渲染好，网页上不跑脚本也能看。
+import fs from 'node:fs';
+import path from 'node:path';
 import katex from 'katex';
-import { plain } from './content.mjs';
+import { plain, ROOT } from './content.mjs';
+
+const sizeCache = new Map();
+function imageSize(file) {
+  if (sizeCache.has(file)) return sizeCache.get(file);
+  let res = null;
+  if (fs.existsSync(file)) {
+    const ext = path.extname(file).toLowerCase();
+    if (ext === '.svg') {
+      const head = fs.readFileSync(file, 'utf8').slice(0, 2000);
+      const tag = head.match(/<svg\b[^>]*>/i)?.[0] || '';
+      const vb = tag.match(/viewBox\s*=\s*["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+      if (vb) res = { w: Math.round(+vb[1]), h: Math.round(+vb[2]) };
+      else {
+        const w = tag.match(/\bwidth\s*=\s*["']([\d.]+)/i);
+        const h = tag.match(/\bheight\s*=\s*["']([\d.]+)/i);
+        if (w && h) res = { w: Math.round(+w[1]), h: Math.round(+h[1]) };
+      }
+    } else {
+      const buf = fs.readFileSync(file);
+      if (ext === '.png' && buf.length >= 24 && buf.toString('ascii', 1, 4) === 'PNG') {
+        res = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+      } else if ((ext === '.jpg' || ext === '.jpeg') && buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+        let i = 2;
+        while (i + 9 < buf.length) {
+          if (buf[i] !== 0xff) { i++; continue; }
+          while (buf[i] === 0xff) i++;
+          const marker = buf[i++];
+          if (marker === 0xd9 || marker === 0xda) break;
+          const len = buf.readUInt16BE(i);
+          if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+            res = { h: buf.readUInt16BE(i + 3), w: buf.readUInt16BE(i + 5) };
+            break;
+          }
+          i += len;
+        }
+      }
+    }
+  }
+  sizeCache.set(file, res);
+  return res;
+}
 
 export const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -21,7 +64,8 @@ export const stripLead = (nodes, re) => {
   return [{ ...nodes[0], value: nodes[0].value.replace(re, '') }, ...nodes.slice(1)];
 };
 
-export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 } } = {}) {
+export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 }, baseDir = null } = {}) {
+  const dimOf = (url) => (baseDir && url && !/^https?:/.test(url) ? imageSize(path.join(ROOT, baseDir, decodeURI(url))) : null);
   function inline(nodes) {
     let out = '';
     for (let i = 0; i < nodes.length; i++) {
@@ -54,7 +98,11 @@ export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 } } = {}) {
         const ext = /^https?:/.test(n.url);
         return `<a href="${escHtml(n.url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${inline(n.children)}</a>`;
       }
-      case 'image': return `<img src="${escHtml(n.url)}" alt="${escHtml(n.alt || '')}" loading="lazy">`;
+      case 'image': {
+        const sz = dimOf(n.url);
+        const wh = sz ? ` width="${sz.w}" height="${sz.h}"` : '';
+        return `<img src="${escHtml(n.url)}" alt="${escHtml(n.alt || '')}"${wh} loading="lazy" decoding="async">`;
+      }
       default: return n.children ? inline(n.children) : '';
     }
   }
@@ -69,8 +117,11 @@ export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 } } = {}) {
     while (rest.length && (rest[0].type === 'break' || (rest[0].type === 'text' && !rest[0].value.trim()))) rest = rest.slice(1);
     rest = stripLead(rest, /^\s*\n?\s*图[：:]\s*/);
     const width = /^\d+%$/.test(img.title || '') ? img.title : '75%';
+    const sz = dimOf(img.url);
+    const wh = sz ? ` width="${sz.w}" height="${sz.h}"` : '';
+    const ar = sz ? `;--ar:${sz.w}/${sz.h}` : '';
     const n = ++counters.fig;
-    return `<figure class="fig"><img src="${escHtml(img.url)}" alt="${escHtml(img.alt || '')}" loading="lazy" style="width:${width}"><figcaption><b>图 ${n}</b>${inline(rest).trim()}</figcaption></figure>`;
+    return `<figure class="fig"><span class="fig-frame" style="width:${width}${ar}"><img src="${escHtml(img.url)}" alt="${escHtml(img.alt || '')}"${wh} loading="lazy" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-error')"></span><figcaption><b>图 ${n}</b>${inline(rest).trim()}</figcaption></figure>`;
   }
 
   function table(t, caption) {
