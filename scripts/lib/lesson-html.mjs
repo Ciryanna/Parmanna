@@ -53,7 +53,7 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
     };
     const wrap = (b, inner) => {
       singles.push({ b, col: col.id, html: `<div class="blk">${noPick(inner)}</div>` });
-      return `<div class="blk" id="${b.id}">${pickBox(b, name(b))}${inner}</div>`;
+      return `<div class="blk${b.subs?.length ? ' blk--subs' : ''}" id="${b.id}">${pickBox(b, name(b))}${inner}</div>`;
     };
     const generic = (b) => wrap(b, label(b) + R.blocks(b.nodes));
     // 表格类栏目：每块是表里的一组行
