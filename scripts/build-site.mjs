@@ -174,6 +174,7 @@ for (const v of book.volumes) {
 
 // ── 节页 + 每节数据 ──
 const searchRows = [];
+const kids = {};   // 大块编号 → 小块个数（资源篮、搜索页里勾选小块时要知道一个大块有几个小块）
 const lessonIndex = [];
 L.forEach(({ vol, chap, lesson: l }, idx) => {
   const prev = L[idx - 1]?.lesson, next = L[idx + 1]?.lesson;
@@ -210,15 +211,20 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
 
   // 资源篮用的每节数据：HTML 里的图片改成从站点根算起；Markdown 里的图片改成完整网址
   const colName = Object.fromEntries(book.columns.map((c) => [c.编号, c.名称]));
-  const blocks = page.singles.map(({ b, col, html }) => ({
-    id: b.id, col, title: b.title || colName[col],
+  const blocks = page.singles.map(({ b, col, html, parent }) => ({
+    id: b.id, col, parent: parent || undefined, title: b.title || colName[col],
     html: html.replace(/(src=")assets\//g, `$1@ROOT@${lessonPath(l)}assets/`).replace(/href="#/g, `href="@ROOT@${lessonPath(l)}#`),
     md: b.md.replace(/\]\(assets\//g, `](${site}${lessonPath(l)}assets/`),
-    link: b.meta.链接?.url || null,
+    link: b.meta?.链接?.url || null,
   }));
   write(`data/lessons/${l.id}.json`, JSON.stringify({ id: l.id, blocks }));
   lessonIndex.push({ id: l.id, vol: vol.id, number: l.number, title: l.title, url: lessonPath(l), pdf: lessonPdf(l) });
-  for (const c of l.columns) for (const b of c.blocks) searchRows.push([b.id, idx, c.id, b.title || '', b.searchText.replace(/\s+/g, ' ')]);
+  // 有小块的大块，搜索只收小块（命中直接落到小块上）；标题写成“大块 › 小块”
+  for (const c of l.columns) for (const b of c.blocks) {
+    if (b.subs?.length) for (const u of b.subs) searchRows.push([u.id, idx, c.id, `${b.title ? b.title + ' › ' : ''}${u.title}`, u.text.replace(/\s+/g, ' ')]);
+    else searchRows.push([b.id, idx, c.id, b.title || '', b.searchText.replace(/\s+/g, ' ')]);
+    if (b.subs?.length) kids[b.id] = b.subs.length;
+  }
 });
 
 write('data/index.json', JSON.stringify({
@@ -227,6 +233,7 @@ write('data/index.json', JSON.stringify({
   lessons: lessonIndex, site, version: book.version,
 }));
 write('data/search.json', JSON.stringify(searchRows));
+write('data/kids.json', JSON.stringify(kids));
 
 // ── 素材库 ──
 {

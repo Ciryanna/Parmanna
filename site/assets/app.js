@@ -28,35 +28,65 @@
   let basket = store.get(KEY, []);
   if (!Array.isArray(basket)) basket = [];
   const has = (id) => basket.includes(id);
+  // 编号：大块 5 段（册-章-节-栏目-序号），小块 6 段（大块编号-序号）
+  const parentOf = (id) => { const p = id.split('-'); return p.length > 5 ? p.slice(0, 5).join('-') : null; };
+  // 小块的个数：节页从页面里数，其他页（搜索、资源篮）读 data/kids.json
+  let kidsMap = null;
+  const kidsLoad = (['[data-search-results]', '[data-basket-list]'].some((s) => $(s))) ? fetchJSON('data/kids.json').then((m) => { kidsMap = m; sync(); }).catch(() => {}) : null;
+  const kidsOf = (par) => {
+    if ($('.lesson')) return $$(`[data-parent="${par}"]`).map((c) => c.dataset.pick);
+    const n = kidsMap?.[par] || 0;
+    return Array.from({ length: n }, (_, i) => `${par}-${i + 1}`);
+  };
+  const isOn = (id) => has(id) || (parentOf(id) && has(parentOf(id)));
   function save() { store.set(KEY, basket); sync(); }
   function toggle(id, on) {
     const i = basket.indexOf(id);
     if (on && i < 0) basket.push(id);
     if (!on && i >= 0) basket.splice(i, 1);
   }
+  // 勾选大块：它下面的小块并进来，只存大块；勾选小块：大块已选就先拆成各个小块再去掉这一个；小块全选满就并成大块
+  function pick(id, on) {
+    const par = parentOf(id);
+    if (!par) {
+      kidsOf(id).forEach((k) => toggle(k, false));
+      toggle(id, on);
+      return;
+    }
+    const kids = kidsOf(par);
+    if (has(par)) { toggle(par, false); kids.forEach((k) => toggle(k, true)); }
+    toggle(id, on);
+    if (kids.length > 1 && kids.every((k) => has(k))) { kids.forEach((k) => toggle(k, false)); toggle(par, true); }
+  }
   function sync() {
     $$('[data-basket-count]').forEach((el) => { el.textContent = basket.length; el.dataset.n = basket.length; });
     $$('[data-basket-count-plain]').forEach((el) => { el.textContent = basket.length; });
     $$('[data-pick]').forEach((cb) => {
-      cb.checked = has(cb.dataset.pick);
-      (cb.closest('.blk, .hit') || cb.closest('tr'))?.classList.toggle('is-picked', cb.checked);
+      const id = cb.dataset.pick;
+      const kids = cb.dataset.parent ? [] : kidsOf(id);
+      const some = kids.some((k) => isOn(k));
+      cb.checked = isOn(id) || (kids.length > 0 && kids.every((k) => isOn(k)));
+      cb.indeterminate = !cb.checked && some;
+      (cb.closest('.blk, .sub, .hit') || cb.closest('tr'))?.classList.toggle('is-picked', cb.checked);
     });
+    // 小块被选中时，它所在的大块边框也显示“部分选中”
+    $$('.blk').forEach((b) => { if (!b.classList.contains('is-picked')) b.classList.toggle('has-picked', !!b.querySelector('.sub.is-picked')); else b.classList.remove('has-picked'); });
     const tray = $('[data-tray]');
     if (tray) tray.classList.toggle('show', basket.length > 0 && !location.pathname.includes('/basket'));
   }
   document.addEventListener('change', (ev) => {
     const cb = ev.target.closest('[data-pick]');
     if (!cb) return;
-    toggle(cb.dataset.pick, cb.checked);
+    pick(cb.dataset.pick, cb.checked);
     save();
   });
   // 其他标签页改了资源篮，这里跟着变
   window.addEventListener('storage', (ev) => { if (ev.key === KEY) { basket = store.get(KEY, []); sync(); } });
 
   $('[data-pick-all]')?.addEventListener('click', () => {
-    const all = $$('[data-pick]');
+    const all = $$('[data-pick]:not([data-parent])');   // 只选大块，小块随大块
     const allOn = all.every((cb) => has(cb.dataset.pick));
-    all.forEach((cb) => toggle(cb.dataset.pick, !allOn));
+    all.forEach((cb) => pick(cb.dataset.pick, !allOn));
     save();
     toast(allOn ? '已取消本节全部' : `已选用本节 ${all.length} 块`);
   });
@@ -99,7 +129,7 @@
     $('[data-filter-q]').addEventListener('input', (ev) => { state.q = ev.target.value; apply(); });
     $('[data-pick-visible]').addEventListener('click', () => {
       const vis = rows.filter((r) => !r.hidden).map((r) => $('[data-pick]', r).dataset.pick);
-      vis.forEach((id) => toggle(id, true)); save();
+      vis.forEach((id) => pick(id, true)); save();
       toast(`已选用 ${vis.length} 条素材`);
     });
   }
@@ -187,6 +217,21 @@
       }
       return by;
     };
+    // 一节里选中的东西，按大块排：大块整个选了就放大块；只选了其中几个小块就放这几个小块，前面带大块标题
+    const itemsOf = (lid, ids) => {
+      const blocks = cache[lid]?.blocks || [];
+      const order = [], seen = new Set();
+      for (const b of blocks) { const k = b.parent || b.id; if (!seen.has(k)) { seen.add(k); order.push(k); } }
+      const out = [];
+      for (const k of order) {
+        const par = blocks.find((b) => b.id === k);
+        if (ids.includes(k)) { if (par) out.push({ b: par, kids: null }); continue; }
+        const kids = blocks.filter((b) => b.parent === k && ids.includes(b.id));
+        if (kids.length) out.push({ b: par, kids });
+      }
+      return out;
+    };
+    const countOf = (items) => items.reduce((n, it) => n + (it.kids ? it.kids.length : 1), 0);
     async function render() {
       $('[data-basket-empty]').hidden = basket.length > 0;
       $('[data-basket-tools]').hidden = basket.length === 0;
@@ -200,10 +245,15 @@
       list.innerHTML = [...groups].map(([lid, ids]) => {
         const L = byId[lid];
         if (!L || !cache[lid]) return `<div class="empty">有 ${ids.length} 块找不到了（可能节号改了）。<button class="e-btn e-btn--ghost e-btn--sm" data-drop="${ids.join(',')}">移出</button></div>`;
-        const blocks = cache[lid].blocks.filter((b) => ids.includes(b.id));
+        const items = itemsOf(lid, ids);
         const v = vols[L.vol];
-        return `<section class="basket-group" style="--vol:${v.color}"><h2><a href="${ROOT}${L.url}">${L.number} ${esc(L.title)}</a><span class="muted">${esc(v.name)} · ${blocks.length} 块</span></h2>
-          <div class="paper book">${blocks.map((b) => `<div class="basket-item"><button class="e-btn e-btn--ghost e-btn--sm drop no-print" data-drop="${b.id}">移出</button>${b.html.replaceAll('@ROOT@', ROOT)}</div>`).join('')}</div></section>`;
+        const drop = (id) => `<button class="e-btn e-btn--ghost e-btn--sm drop no-print" data-drop="${id}">移出</button>`;
+        const html = (b) => b.html.replaceAll('@ROOT@', ROOT);
+        const body = items.map((it) => it.kids
+          ? `<div class="basket-part"><h3 class="basket-parent">${esc(it.b?.title || '')}<span class="muted">（选了 ${it.kids.length} 小块）</span></h3>${it.kids.map((k) => `<div class="basket-item basket-item--sub">${drop(k.id)}${html(k)}</div>`).join('')}</div>`
+          : `<div class="basket-item">${drop(it.b.id)}${html(it.b)}</div>`).join('');
+        return `<section class="basket-group" style="--vol:${v.color}"><h2><a href="${ROOT}${L.url}">${L.number} ${esc(L.title)}</a><span class="muted">${esc(v.name)} · ${countOf(items)} 块</span></h2>
+          <div class="paper book">${body}</div></section>`;
       }).join('');
     }
     list.addEventListener('click', (ev) => {
@@ -223,10 +273,18 @@
       for (const [lid, ids] of groupsOf()) {
         const L = byId[lid]; if (!L || !cache[lid]) continue;
         parts.push(`## ${L.number} ${L.title}（${vols[L.vol].name}）`, '', `> 原文：${index.site}${L.url}`, '');
-        for (const b of cache[lid].blocks.filter((x) => ids.includes(x.id))) {
-          // 块里的标题降一级，放到节标题下面
-          const md = b.md.replace(/^(#{1,5}) /gm, '#$1 ');
-          parts.push(md.startsWith('#') ? md : `### ${b.title}\n\n${md}`, '');
+        for (const { b, kids } of itemsOf(lid, ids)) {
+          // 块里的标题降一级，放到节标题下面；只选了小块的，先写大块标题，小块的标题再降一级
+          if (!kids) {
+            const md = b.md.replace(/^(#{1,5}) /gm, '#$1 ');
+            parts.push(md.startsWith('#') ? md : `### ${b.title}\n\n${md}`, '');
+            continue;
+          }
+          parts.push(`### ${b.title}`, '');
+          for (const k of kids) {
+            const md = k.md.replace(/^(#{1,4}) /gm, '##$1 ');
+            parts.push(/^#/.test(md) ? md : `#### ${k.title}\n\n${md}`, '');
+          }
         }
       }
       download(`资源篮-${stamp()}.md`, new Blob([parts.join('\n')], { type: 'text/markdown;charset=utf-8' }));
@@ -234,7 +292,7 @@
 
     $('[data-export-links]').addEventListener('click', async () => {
       const lines = [];
-      for (const [lid, ids] of groupsOf()) for (const b of (cache[lid]?.blocks || []).filter((x) => ids.includes(x.id) && x.link)) lines.push(`${b.title}\t${b.link}`);
+      for (const [lid, ids] of groupsOf()) for (const { b, kids } of itemsOf(lid, ids)) for (const x of kids || [b]) if (x.link) lines.push(`${x.title}\t${x.link}`);
       if (!lines.length) { toast('所选的块里没有素材链接'); return; }
       try { await navigator.clipboard.writeText(lines.join('\n')); toast(`已复制 ${lines.length} 条链接`); }
       catch { download(`素材链接-${stamp()}.txt`, new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })); }
