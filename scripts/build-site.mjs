@@ -42,6 +42,7 @@ const ICON = {
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  select: '<rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/>',
 };
 const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -61,7 +62,7 @@ if(id){h.style.setProperty('--vol',C[id]);if(o)o.remove()}else h.style.removePro
 if(i)i.href='${r}assets/'+(id?'logo-'+id:'logo-icon')+'.svg'}
 paint();addEventListener('pageshow',function(e){if(e.persisted)paint()})})()`;
 }
-function layout({ title, depth, current = null, body, desc = '', vol = null }) {
+function layout({ title, depth, current = null, body, desc = '', vol = null, isLesson = false }) {
   const r = '../'.repeat(depth);
   const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['contribute/', '参与编写']];
   return `<!doctype html>
@@ -88,12 +89,18 @@ ${vol ? '' : `<link rel="icon" href="${r}favicon.ico" sizes="48x48" data-ico>\n`
     <a class="brand" href="${r}"><span class="mark" aria-hidden="true"></span>${e(book.title)}<small>开放资源版</small></a>
     <nav class="nav" aria-label="主导航">${nav.map(([p, t]) => `<a href="${r}${p}"${current === p ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
     <form class="top-search" action="${r}search/" role="search">${icon('search')}<input class="e-input" name="q" type="search" placeholder="搜索素材、情境、例题……" aria-label="搜索"></form>
+    ${isLesson ? `<button class="e-btn e-btn--outline e-btn--sm select-btn" type="button" data-select-mode aria-pressed="false" title="进入选材模式：直接点击段落即可选用（快捷键 S）">${icon('select')}<span class="lbl">选材</span><kbd class="kbd">S</kbd></button>` : ''}
     <a class="e-btn e-btn--outline e-btn--sm basket-btn" href="${r}basket/" aria-label="资源篮">${icon('basket')}<span class="lbl">资源篮</span><span class="count" data-basket-count data-n="0">0</span></a>
     <button class="e-btn e-btn--ghost e-btn--icon" type="button" aria-label="切换深色主题" data-theme-toggle>${icon('moon')}</button>
   </div>
 </header>
 <main>${body}</main>
-<div class="tray" data-tray><span>已选 <b class="mono" data-basket-count-plain>0</b> 项</span><a class="e-btn e-btn--sm" href="${r}basket/">查看与导出</a></div>
+<div class="tray" data-tray>
+  ${isLesson ? '<span class="tray-mode" data-tray-mode hidden><b>选材模式</b><span class="tray-hint">点任意块选用 · Shift 连选</span></span>' : ''}
+  <span>已选 <b class="mono" data-basket-count-plain>0</b> 项</span>
+  ${isLesson ? '<button class="e-btn e-btn--ghost e-btn--sm tray-done" type="button" data-select-mode data-tray-done hidden>完成</button>' : ''}
+  <a class="e-btn e-btn--sm" href="${r}basket/">查看与导出</a>
+</div>
 <footer class="foot"><div class="foot-in">
   <span>编著 ${e(book.author)} · 排版 ${e(book.typesetter)}</span>
   <span>依据${e(book.basis.课标)}与${e(book.basis.教材)}</span>
@@ -183,7 +190,8 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
     <p class="toc-h">本节目录</p>
     <ol>${page.toc.map((t) => `<li><a href="#${t.id}" data-spy="${t.id}"><b>${t.num}、</b>${e(t.title)}</a></li>`).join('')}</ol>
     <div class="toc-tools">
-      <button class="e-btn e-btn--outline e-btn--sm" type="button" data-pick-all>${icon('check')}选用本节全部</button>
+      <button class="e-btn e-btn--outline e-btn--sm select-btn" type="button" data-select-mode aria-pressed="false">${icon('select')}<span>选材模式</span><kbd class="kbd">S</kbd></button>
+      <button class="e-btn e-btn--outline e-btn--sm" type="button" data-pick-all>${icon('check')}<span>选用本节全部</span></button>
       <a class="e-btn e-btn--outline e-btn--sm" href="../../${lessonPdf(l)}">${icon('download')}本节 PDF</a>
       <a class="e-btn e-btn--ghost e-btn--sm" href="${viewUrl(l.dir)}" target="_blank" rel="noopener">${icon('file')}在 GitHub 上看源文件</a>
     </div>
@@ -206,7 +214,7 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
     </div>
   </div>
 </div>`;
-  write(`${lessonPath(l)}index.html`, layout({ title: `${l.number} ${l.title}（${vol.name}）`, depth: 2, body, vol, desc: `${book.title} 人教版${vol.name} ${l.number} ${l.title}：${l.columns.map((c) => c.name).join('、')}。` }));
+  write(`${lessonPath(l)}index.html`, layout({ title: `${l.number} ${l.title}（${vol.name}）`, depth: 2, body, vol, isLesson: true, desc: `${book.title} 人教版${vol.name} ${l.number} ${l.title}：${l.columns.map((c) => c.name).join('、')}。` }));
   copyDir(path.join(ROOT, l.dir, 'assets'), `${lessonPath(l)}assets`);
 
   // 资源篮用的每节数据：HTML 里的图片改成从站点根算起；Markdown 里的图片改成完整网址

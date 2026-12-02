@@ -59,6 +59,10 @@ img { max-width: 100%; height: auto; }
 .top-search input { padding-left: 32px; height: 32px; }
 .basket-btn .count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .basket-btn .count[data-n="0"] { background: var(--e-subtle); color: var(--e-muted); }
+.kbd { font: 600 11px/1 var(--e-font-mono); padding: 2px 5px; border: 1px solid var(--e-border); border-radius: 4px; color: var(--e-muted); background: var(--paper); }
+.select-btn { gap: 5px; }
+html.is-selecting .select-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+html.is-selecting .select-btn .kbd { background: color-mix(in srgb, #fff 18%, transparent); border-color: color-mix(in srgb, #fff 38%, transparent); color: #fff; }
 .menu-btn { display: none; }
 
 /* ── 版心 ── */
@@ -149,7 +153,7 @@ details.paper summary { cursor: pointer; padding: 12px 40px; font-family: var(--
 .lesson-main { min-width: 0; max-width: 860px; }
 
 .paper > .thumb { position: absolute; right: -1px; top: 88px; width: 28px; height: 62px; display: grid; place-items: center; background: var(--accent); color: #fff; font: 700 16px var(--hei); border-radius: 4px 0 0 4px; }
-article.paper { padding: 20px 64px 48px; }
+article.paper { padding: 20px 72px 48px 64px; }
 .running { display: flex; justify-content: space-between; gap: 12px; font-family: var(--song); font-size: 12px; color: var(--e-muted); padding-bottom: 4px; border-bottom: 1px solid var(--tint-mid); }
 .sec-head { text-align: center; padding: 28px 0 14px; }
 .sec-head h1 { margin: 0 0 14px; font-family: var(--song); font-weight: 600; font-size: 30px; line-height: 1.35; }
@@ -240,6 +244,7 @@ ol.qchain li:not(:last-child)::after { content: ""; position: absolute; left: 11
 
 /* 表格：顶底粗线、表头浅底专色字、行间细线 */
 .tbl-wrap { overflow-x: auto; margin: 10px 0 16px; }
+.book .tbl-wrap { overflow: visible; }
 .tbl { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); font-family: var(--song); font-size: 14.5px; line-height: 1.7; text-align: left; }
 .tbl caption { caption-side: top; font-size: 13.5px; padding-bottom: 6px; text-align: center; }
 .tbl th { background: var(--tint); color: var(--accent-dark); font: 700 14px/1.6 var(--hei); text-align: center; vertical-align: middle; padding: 8px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); }
@@ -250,6 +255,7 @@ ol.qchain li:not(:last-child)::after { content: ""; position: absolute; left: 11
 .tbl td.fang { font-family: var(--fang); font-size: 16px; }
 .tbl .pk { width: 30px; padding-left: 0; padding-right: 0; text-align: center; background: transparent; }
 .tbl th.pk { background: var(--tint); }
+.tbl tbody[data-item] > tr > td:last-child { position: relative; }
 .tbl--goal td:first-child { width: 18%; }
 .tbl--q td:first-child { width: 12%; }
 .tbl--res .r-name { width: 26%; }
@@ -267,35 +273,70 @@ a.r-title { display: block; font-weight: 600; color: var(--ink) !important; }
 .katex { font-size: 1.03em; }
 .tex-error { color: var(--e-danger); }
 
-/* ── 选用：每块右侧一个勾选框 ── */
-.book .blk { position: relative; scroll-margin-top: 70px; }
-.book div.blk:target::before, .book div.blk.is-picked::before { content: ""; position: absolute; left: -18px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--accent); }
-.book div.blk:target::before:not(.is-picked) { opacity: .5; }
+/* ── 选用：阅读态悬浮胶囊 + 选材模式整块直点 ── */
+.book .blk, .book .sub { scroll-margin-top: 70px; }
+.book div[data-item] { position: relative; margin-inline: -12px; padding: 5px 12px; border-radius: 6px; transition: background-color .14s, box-shadow .14s, outline-color .14s; }
+.book div[data-item] > :nth-child(2) { margin-top: 2px; }
+.book div[data-item] > :last-child { margin-bottom: 2px; }
+/* 桌面端在块/表格行右侧铺整高隐形热区，鼠标水平往右移到胶囊时不丢焦点 */
+.book div[data-item]::after,
+.book tbody[data-item] > tr > td:last-child::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 68px; z-index: 1; }
+html:not(.has-hover-js) .book div[data-item]:hover, .book div[data-item].is-hot { background: color-mix(in srgb, var(--accent) 4.5%, transparent); }
+.book div[data-item].is-picked { background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
+.book div[data-item]:target:not(.is-picked) { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+
+html:not(.has-hover-js) .book tbody[data-item]:hover td, .book tbody[data-item].is-hot td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.book tbody[data-item].is-picked td, .book tbody[data-item]:target td { background: var(--tint); }
+.book tbody[data-item].is-picked td:first-child, .book tbody[data-item]:target td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* 图标（+ / ✓ / -） */
+.pick-ic { position: relative; width: 10px; height: 10px; flex: none; }
+.pick-ic::before, .pick-ic::after { content: ""; position: absolute; left: 50%; top: 50%; background: currentColor; border-radius: 1px; transform: translate(-50%, -50%); }
+.pick-ic::before { width: 8px; height: 1.6px; }
+.pick-ic::after { width: 1.6px; height: 8px; }
+[aria-pressed="true"] > .pick-ic::before, .is-all > .pick-ic::before { width: 7.5px; height: 4px; background: transparent; border-left: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; border-radius: 0; transform: translate(-50%, -62%) rotate(-45deg); }
+[aria-pressed="true"] > .pick-ic::after, .is-all > .pick-ic::after, .is-some > .pick-ic::after { display: none; }
+
+/* 叶子块右外侧选用胶囊：垂直适度居中，且四周带宽松点击/悬浮垫区 */
+.pick-pill { position: absolute; top: clamp(5px, calc(50% - 12px), 48px); left: calc(100% - 4px); right: auto; z-index: 4; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line)); border-radius: 999px; background: var(--paper); color: var(--accent-dark); font: 600 12px/1 var(--hei); box-shadow: 0 1px 4px rgb(0 0 0 / .08); cursor: pointer; opacity: 0; pointer-events: none; transform: translateX(-3px); transition: opacity .14s, transform .14s, background-color .14s, color .14s, border-color .14s; }
+.pick-pill::before { content: ""; position: absolute; left: -18px; top: -10px; right: -8px; bottom: -10px; }
+.book tbody[data-item] .pick-pill { top: clamp(6px, calc(50% - 12px), 48px); left: calc(100% + 8px); right: auto; }
+.pick-pill:hover { border-color: var(--accent); background: var(--tint); }
+html:not(.has-hover-js) .book [data-item]:hover > .pick-pill, html:not(.has-hover-js) .book tbody[data-item]:hover .pick-pill,
+.book [data-item].is-hot > .pick-pill, .book tbody[data-item].is-hot .pick-pill, .pick-pill:focus-visible,
+.book [data-item].is-picked > .pick-pill, .book tbody[data-item].is-picked .pick-pill { opacity: 1; pointer-events: auto; transform: none; }
+.book [data-item].is-hot > .pick-pill, .book tbody[data-item].is-hot .pick-pill { z-index: 6; }
+.pick-pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pick-pill[aria-pressed="true"]:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+/* 整组/整环节全选按钮：嵌在环节条与分组标题里 */
+.stage .pick-group--stage { align-self: center; margin: 0 8px 0 4px; flex: none; }
+h4.label .pick-group { margin-left: auto; }
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 4px; font: 700 12.5px/1.4 var(--hei); color: var(--e-muted); text-indent: 0; }
+.strategies .group-head { margin-top: 2px; }
+.pick-group { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 999px; background: var(--paper); color: var(--accent-dark); font: 600 12px/1 var(--hei); cursor: pointer; opacity: .62; transition: opacity .14s, background-color .14s, color .14s, border-color .14s; }
+.blk--subs:hover .pick-group, .pick-group:hover, .pick-group:focus-visible, .pick-group.is-some, .pick-group.is-all, html.is-selecting .pick-group { opacity: 1; }
+.pick-group:hover { border-color: var(--accent); background: var(--tint); }
+.pick-group.is-some { background: var(--tint-mid); border-color: var(--accent); color: var(--accent-dark); }
+.pick-group.is-all { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pick-group.is-all:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+/* 选材模式（按 S 或点“选材”）：整块直接可点，Shift 连选 */
+html.is-selecting .book [data-item] { cursor: pointer; user-select: none; }
+html.is-selecting .book div[data-item] { outline: 1px dashed color-mix(in srgb, var(--accent) 26%, transparent); outline-offset: -1px; margin-top: 4px; margin-bottom: 4px; }
+html.is-selecting:not(.has-hover-js) .book div[data-item]:hover, html.is-selecting .book div[data-item].is-hot { background: color-mix(in srgb, var(--accent) 8%, transparent); outline-color: var(--accent); }
+html.is-selecting .book div[data-item].is-picked { outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+html.is-selecting:not(.has-hover-js) .book tbody[data-item]:hover td, html.is-selecting .book tbody[data-item].is-hot td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
+/* 素材库与搜索页仍用复选框 */
 .pick { display: inline-flex; cursor: pointer; user-select: none; }
 .pick input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 4px; background: var(--paper); display: grid; place-content: center; cursor: pointer; transition: background-color .15s, border-color .15s, opacity .15s; }
 .pick input:hover { border-color: var(--accent); }
 .pick input:checked { background: var(--accent); border-color: var(--accent); }
 .pick input:checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }
-.book div.blk > .pick { position: absolute; right: -34px; top: 6px; padding: 2px; opacity: .45; }
-.book div.blk:hover > .pick, .book div.blk > .pick:focus-within, .book div.blk.is-picked > .pick { opacity: 1; }
-.book div.blk > .stage:first-of-type + * { margin-top: 0; }
-.tbl tbody.blk.is-picked td, .tbl tbody.blk:target td, .tbl tbody.sub.is-picked td, .tbl tbody.sub:target td { background: var(--tint); }
-
-/* 小块：大块里面单独能选的小单元，勾选框比大块的小一号，贴在自己第一行的右边 */
-.book .sub { position: relative; scroll-margin-top: 70px; }
-.pick--sub input { width: 14px; height: 14px; border-width: 1.3px; }
-.pick--sub input:checked::after { width: 8px; height: 4px; }
-.book div.sub > .pick { position: absolute; right: -33px; top: 7px; padding: 2px; opacity: .38; }
-.book div.sub:hover > .pick, .book div.sub > .pick:focus-within, .book div.sub.is-picked > .pick { opacity: 1; }
-.book div.sub:target::before, .book div.sub.is-picked::before { content: ""; position: absolute; left: -12px; top: 5px; bottom: 5px; width: 2px; border-radius: 2px; background: var(--accent); opacity: .7; }
-.tbl td.pk .pick--sub { opacity: .5; } .tbl tbody.sub:hover td.pk .pick--sub, .tbl tbody.sub.is-picked td.pk .pick--sub { opacity: 1; }
-/* 大块里只选了一部分小块：勾选框显示一道横线 */
-/* 有小块的大块：它的勾选框放在更外一列，不和第一个小块的勾选框叠在一起，也不因为鼠标在小块上而变深 */
-.book div.blk--subs > .pick { right: -58px; opacity: .6; }
-.book div.blk--subs:hover > .pick { opacity: .6; }
-.book div.blk--subs > .pick:hover, .book div.blk--subs > .pick:focus-within, .book div.blk--subs.is-picked > .pick { opacity: 1; }
 .pick input:indeterminate { background: var(--accent); border-color: var(--accent); }
 .pick input:indeterminate::after { content: ""; width: 8px; height: 2px; background: #fff; border-radius: 1px; }
+.book div.blk > .stage:first-of-type + * { margin-top: 0; }
 
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .pager a { display: grid; gap: 2px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font-family: var(--song); max-width: 48%; }
@@ -328,9 +369,13 @@ a.r-title { display: block; font-weight: 600; color: var(--ink) !important; }
 .empty b { display: block; color: var(--e-text); margin-bottom: 4px; }
 
 /* 资源篮 */
-.tray { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid var(--e-border); border-radius: 999px; background: var(--paper); box-shadow: var(--e-shadow-md); font-size: 14px; }
+.tray { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border: 1px solid var(--e-border); border-radius: 999px; background: var(--paper); box-shadow: var(--e-shadow-md); font-size: 14px; max-width: calc(100vw - 24px); }
 .tray.show { display: flex; }
 .tray .e-btn { border-radius: 999px; }
+.tray-mode { display: inline-flex; align-items: center; gap: 8px; padding-right: 10px; border-right: 1px solid var(--line); }
+.tray-mode b { color: var(--accent-dark); font-family: var(--hei); font-size: 13px; }
+.tray-hint { font-size: 12px; color: var(--e-muted); }
+.tray-mode[hidden], .tray-done[hidden] { display: none; }
 .basket-group h2 { font-family: var(--song); font-size: 18px; font-weight: 600; margin: 28px 0 8px; display: flex; gap: 10px; align-items: baseline; }
 .basket-group h2 .muted { font: 13px var(--e-font-sans); }
 .basket-group { --accent: var(--vol); --accent-dark: color-mix(in srgb, var(--vol) 70%, #000); --tint: color-mix(in srgb, var(--vol) 9%, #fff); --tint-mid: color-mix(in srgb, var(--vol) 26%, #fff); }
@@ -385,7 +430,7 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
   .nav { display: none; position: absolute; top: 54px; left: 0; right: 0; background: var(--paper); border-bottom: 1px solid var(--line); flex-direction: column; padding: 8px 16px; }
   .nav.open { display: flex; }
   .menu-btn { display: inline-flex; }
-  .brand small, .basket-btn .lbl { display: none; }
+  .brand small, .basket-btn .lbl, .select-btn .kbd, .tray-hint { display: none; }
   .top-search { max-width: none; }
   .hero h1 { font-size: 28px; letter-spacing: .08em; }
   .vols { grid-template-columns: minmax(0, 1fr); }
@@ -393,39 +438,41 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
   .contents { padding: 8px 16px 20px; }
   .paper.prose, details.paper > div, .doc { padding: 16px; }
   details.paper summary { padding: 12px 16px; }
-  article.paper { padding: 14px 34px 32px 18px; }
+  article.paper { padding: 14px 18px 32px; }
   .paper > .thumb { width: 18px; height: 46px; font-size: 12px; top: 64px; }
   .running a { display: none; }
   .sec-head h1 { font-size: 23px; }
   .book { text-align: left; }
-  article.paper { padding-right: 46px; }
-  .book div.blk > .pick { right: -26px; opacity: 1; }
-  .book div.blk--subs > .pick { right: -44px; opacity: 1; }
-  .book div.sub > .pick { right: -22px; opacity: .8; }
-  .book div.blk--subs:hover > .pick { opacity: 1; }
-  .book div.sub.is-picked::before { left: -8px; }
-  .book div.blk.is-picked::before { left: -10px; }
+  .book .tbl-wrap { overflow-x: auto; }
+  .book div[data-item] { margin-inline: -8px; padding: 4px 8px; }
+  .pick-pill, .book tbody[data-item] .pick-pill { left: auto; right: 4px; top: 4px; width: 22px; height: 22px; padding: 0; justify-content: center; transform: none; }
+  .pick-pill .pick-txt, .pick-pill::before, .book div[data-item]::after, .book tbody[data-item] > tr > td:last-child::after { display: none; }
   .stage { flex-wrap: wrap; }
   .stage .time { width: 100%; padding: 0 12px 6px; }
+  .stage .pick-group--stage { margin: 0 12px 6px auto; }
   /* 素材表在手机上一条一张卡 */
   .tbl--res thead { display: none; }
   .tbl--res, .tbl--res tbody { display: block; }
-  .tbl--res tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 30px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .tbl--res tbody tr { position: relative; display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .tbl--res tbody:last-child tr { border-bottom: 0; }
-  .tbl--res td { display: block; grid-column: 1; border: 0; padding: 2px 0; width: auto !important; }
-  .tbl--res td.pk { grid-column: 2; grid-row: 1; }
+  .tbl--res td { display: block; border: 0; padding: 2px 0; width: auto !important; }
+  .tbl--res tbody[data-item] .pick-pill { top: 8px; right: 2px; }
   .tbl--res tbody.blk.is-picked tr { background: var(--tint); }
   .tbl--res tbody.blk.is-picked td { background: transparent; }
   .tbl--res .r-use span { display: inline; margin-left: 8px; }
   .basket-group > .paper { padding: 4px 14px 12px; }
   details.dl-more ul { columns: 1; }
-  .tray { left: 16px; right: 16px; transform: none; justify-content: space-between; }
+  .tray { left: 12px; right: 12px; transform: none; justify-content: space-between; padding: 7px 8px 7px 14px; }
 }
-@media (hover: none) { .book div.blk > .pick { opacity: .8; } .edit { opacity: .8; } }
+@media (hover: none) {
+  .edit { opacity: .8; }
+  html.is-selecting .book [data-item] > .pick-pill,
+  html.is-selecting .book tbody[data-item] .pick-pill { opacity: .85; pointer-events: auto; transform: none; }
+}
 
 /* ── 打印：资源篮导出 PDF 用 ── */
 @media print {
-  .top, .foot, .tray, .mark, .toc, .pick, .tbl .pk, .export, .pager, .edit, .thumb, .no-print { display: none !important; }
+  .top, .foot, .tray, .mark, .toc, .pick, .pick-pill, .pick-group, .group-head, .select-btn, .tbl .pk, .export, .pager, .edit, .thumb, .no-print { display: none !important; }
   .e-root, html { background: #fff; }
   .wrap { padding: 0; max-width: none; }
   .lesson { display: block; }
