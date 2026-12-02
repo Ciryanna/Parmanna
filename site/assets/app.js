@@ -34,11 +34,14 @@
   let kidsMap = null;
   const kidsLoad = (['[data-search-results]', '[data-basket-list]'].some((s) => $(s))) ? fetchJSON('data/kids.json').then((m) => { kidsMap = m; sync(); }).catch(() => {}) : null;
   const kidsOf = (par) => {
-    if ($('.lesson')) return $$(`[data-parent="${par}"]`).map((c) => c.dataset.pick);
+    if ($('.lesson')) return $$(`[data-item][data-parent="${par}"]`).map((el) => el.dataset.item);
     const n = kidsMap?.[par] || 0;
     return Array.from({ length: n }, (_, i) => `${par}-${i + 1}`);
   };
   const isOn = (id) => has(id) || (parentOf(id) && has(parentOf(id)));
+  const SELECT_KEY = 'parmanna.select';
+  let selecting = false;
+  let lastPicked = null;
   function save() { store.set(KEY, basket); sync(); }
   function toggle(id, on) {
     const i = basket.indexOf(id);
@@ -58,6 +61,18 @@
     toggle(id, on);
     if (kids.length > 1 && kids.every((k) => has(k))) { kids.forEach((k) => toggle(k, false)); toggle(par, true); }
   }
+  function setSelecting(on, quiet = false) {
+    if (!$('.lesson')) return;
+    selecting = !!on;
+    try { sessionStorage.setItem(SELECT_KEY, selecting ? '1' : '0'); } catch {}
+    document.documentElement.classList.toggle('is-selecting', selecting);
+    $$('[data-select-mode]').forEach((b) => b.setAttribute('aria-pressed', String(selecting)));
+    const tm = $('[data-tray-mode]'), td = $('[data-tray-done]');
+    if (tm) tm.hidden = !selecting;
+    if (td) td.hidden = !selecting;
+    sync();
+    if (!quiet) toast(selecting ? '选材模式：点任意块即可选用，Shift 连选（按 S / Esc 退出）' : '已退出选材模式');
+  }
   function sync() {
     $$('[data-basket-count]').forEach((el) => { el.textContent = basket.length; el.dataset.n = basket.length; });
     $$('[data-basket-count-plain]').forEach((el) => { el.textContent = basket.length; });
@@ -69,10 +84,62 @@
       cb.indeterminate = !cb.checked && some;
       (cb.closest('.blk, .sub, .hit') || cb.closest('tr'))?.classList.toggle('is-picked', cb.checked);
     });
-    // 小块被选中时，它所在的大块边框也显示“部分选中”
-    $$('.blk').forEach((b) => { if (!b.classList.contains('is-picked')) b.classList.toggle('has-picked', !!b.querySelector('.sub.is-picked')); else b.classList.remove('has-picked'); });
+    // 节页：统一同步叶子块与分组全选按钮
+    $$('.book [data-item]').forEach((el) => {
+      const id = el.dataset.item;
+      const on = isOn(id);
+      el.classList.toggle('is-picked', on);
+      const btn = $(`[data-pick-btn="${id}"]`, el);
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(on));
+        const txt = $('.pick-txt', btn);
+        if (txt) txt.textContent = on ? '已选' : '选用';
+      }
+    });
+    $$('.book [data-pick-group]').forEach((btn) => {
+      const gid = btn.dataset.pickGroup;
+      const kids = kidsOf(gid);
+      const n = kids.filter(isOn).length;
+      const all = kids.length > 0 && n === kids.length;
+      const some = n > 0 && !all;
+      btn.classList.toggle('is-all', all);
+      btn.classList.toggle('is-some', some);
+      btn.setAttribute('aria-pressed', String(all));
+      const txt = $('.pick-txt', btn);
+      if (txt) txt.textContent = all ? '已全选' : some ? `已选 ${n}/${kids.length}` : '全选';
+      const grp = btn.closest('[data-group]');
+      if (grp) { grp.classList.toggle('is-picked', all); grp.classList.toggle('has-picked', some); }
+    });
+    const pickAllBtn = $('[data-pick-all]');
+    if (pickAllBtn) {
+      const tops = $$('.book [data-item]:not([data-parent]), .book [data-group]');
+      const allOn = tops.length > 0 && tops.every((el) => {
+        const id = el.dataset.item || el.dataset.group;
+        return el.dataset.group ? kidsOf(id).every(isOn) : isOn(id);
+      });
+      const span = $('span', pickAllBtn);
+      if (span) span.textContent = allOn ? '取消本节全部' : '选用本节全部';
+    }
     const tray = $('[data-tray]');
-    if (tray) tray.classList.toggle('show', basket.length > 0 && !location.pathname.includes('/basket'));
+    if (tray) tray.classList.toggle('show', (basket.length > 0 || selecting) && !location.pathname.includes('/basket'));
+  }
+  function toggleItem(id, shift) {
+    const targetOn = !isOn(id);
+    if (shift && lastPicked) {
+      const ids = $$('.book [data-item]').map((el) => el.dataset.item);
+      const a = ids.indexOf(lastPicked), b = ids.indexOf(id);
+      if (a >= 0 && b >= 0) {
+        const [lo, hi] = a < b ? [a, b] : [b, a];
+        for (let i = lo; i <= hi; i++) pick(ids[i], targetOn);
+        window.getSelection?.()?.removeAllRanges?.();
+        lastPicked = id;
+        save();
+        return;
+      }
+    }
+    pick(id, targetOn);
+    lastPicked = id;
+    save();
   }
   document.addEventListener('change', (ev) => {
     const cb = ev.target.closest('[data-pick]');
@@ -80,16 +147,118 @@
     pick(cb.dataset.pick, cb.checked);
     save();
   });
+  document.addEventListener('click', (ev) => {
+    const modeBtn = ev.target.closest('[data-select-mode]');
+    if (modeBtn) { setSelecting(!selecting); return; }
+    const grpBtn = ev.target.closest('[data-pick-group]');
+    if (grpBtn) {
+      ev.stopPropagation();
+      const gid = grpBtn.dataset.pickGroup;
+      const kids = kidsOf(gid);
+      const all = kids.length > 0 && kids.every(isOn);
+      pick(gid, !all);
+      save();
+      return;
+    }
+    const pill = ev.target.closest('[data-pick-btn]');
+    if (pill) {
+      ev.stopPropagation();
+      toggleItem(pill.dataset.pickBtn, ev.shiftKey);
+      return;
+    }
+    if (selecting || ev.altKey) {
+      const item = ev.target.closest('.book [data-item]');
+      if (!item) return;
+      if (ev.target.closest('a, button, input, label, summary, .edit')) return;
+      if (!ev.shiftKey && !ev.altKey && window.getSelection?.()?.toString().trim()) return;
+      if (ev.shiftKey || ev.altKey) ev.preventDefault();
+      toggleItem(item.dataset.item, ev.shiftKey);
+    }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (!$('.lesson')) return;
+    if (ev.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key === 's' || ev.key === 'S')) {
+      ev.preventDefault();
+      setSelecting(!selecting);
+    } else if (ev.key === 'Escape' && selecting) {
+      ev.preventDefault();
+      setSelecting(false);
+    }
+  });
   // 其他标签页改了资源篮，这里跟着变
   window.addEventListener('storage', (ev) => { if (ev.key === KEY) { basket = store.get(KEY, []); sync(); } });
 
   $('[data-pick-all]')?.addEventListener('click', () => {
-    const all = $$('[data-pick]:not([data-parent])');   // 只选大块，小块随大块
-    const allOn = all.every((cb) => has(cb.dataset.pick));
-    all.forEach((cb) => pick(cb.dataset.pick, !allOn));
+    const tops = $$('.book [data-item]:not([data-parent]), .book [data-group]');
+    const allOn = tops.length > 0 && tops.every((el) => {
+      const id = el.dataset.item || el.dataset.group;
+      return el.dataset.group ? kidsOf(id).every(isOn) : isOn(id);
+    });
+    tops.forEach((el) => pick(el.dataset.item || el.dataset.group, !allOn));
     save();
-    toast(allOn ? '已取消本节全部' : `已选用本节 ${all.length} 块`);
+    toast(allOn ? '已取消本节全部' : `已选用本节 ${tops.length} 块`);
   });
+
+  if ($('.lesson')) { try { if (sessionStorage.getItem(SELECT_KEY) === '1') setSelecting(true, true); } catch {} }
+
+  // ── 桌面端悬浮锁定：鼠标往右斜滑去点“选用”胶囊时，不因轻微下移或穿过间隙而丢焦点 ──
+  if ($('.lesson') && matchMedia('(hover: hover)').matches) {
+    document.documentElement.classList.add('has-hover-js');
+    let hot = null, lastX = 0, lastY = 0, lockUntil = 0, clearT = null;
+    const setHot = (el) => {
+      if (hot === el) return;
+      hot?.classList.remove('is-hot');
+      hot = el;
+      hot?.classList.add('is-hot');
+    };
+    const pillOf = (el) => el && $(`[data-pick-btn="${el.dataset.item}"]`, el);
+    const distTo = (r, x, y) => {
+      const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      return Math.hypot(dx, dy);
+    };
+    document.addEventListener('pointermove', (ev) => {
+      if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+      const x = ev.clientX, y = ev.clientY, now = performance.now();
+      const dx = x - lastX, dy = y - lastY;
+      const onPill = ev.target.closest?.('.pick-pill');
+      const hit = ev.target.closest?.('.book [data-item]') || null;
+      if (hot && onPill && onPill.dataset.pickBtn === hot.dataset.item) {
+        clearTimeout(clearT); clearT = null;
+        lockUntil = now + 450;
+        lastX = x; lastY = y;
+        return;
+      }
+      if (hot && hit !== hot) {
+        const r = pillOf(hot)?.getBoundingClientRect();
+        if (r && r.width) {
+          const dPrev = distTo(r, lastX, lastY);
+          const dNow = distTo(r, x, y);
+          const movingRight = dx > 1 && dx >= Math.abs(dy) * 0.4 && x >= r.left - 280 && x <= r.right + 20;
+          const approaching = dNow < dPrev - 0.5 && dNow < 260;
+          if (movingRight || approaching) {
+            clearTimeout(clearT); clearT = null;
+            lockUntil = now + 420;
+            lastX = x; lastY = y;
+            return;
+          }
+          if (now < lockUntil && dNow < 150 && dNow <= dPrev + 4) {
+            lastX = x; lastY = y;
+            return;
+          }
+        }
+      }
+      clearTimeout(clearT); clearT = null;
+      if (hit) {
+        if (hit !== hot) { setHot(hit); lockUntil = 0; }
+      } else if (hot) {
+        clearT = setTimeout(() => setHot(null), 220);
+      }
+      lastX = x; lastY = y;
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { clearTimeout(clearT); clearT = null; setHot(null); });
+  }
 
   // ── 节页：栏目目录跟着滚动高亮 ──
   const spies = $$('[data-spy]');
