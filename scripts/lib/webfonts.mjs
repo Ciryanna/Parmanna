@@ -20,6 +20,8 @@ const FACES = [
   { family: 'Pm Fang', file: 'ZhuqueFangsong-Regular.ttf', out: 'fang.woff2', weight: '400' },
 ];
 
+// 每个 @font-face 都写同样的 ascent / descent / line-gap：行内第一个字体（西文字体）的度量会决定整行的基线位置，
+// 各字体度量不一样，黑体和宋体并排时基线就差几个像素（目录里“第一章”比章名低）。统一成思源字体的数值。
 // 返回生成的 @font-face CSS；缺字体文件时返回 null（网页退回系统字体）
 export async function buildWebfonts(outDir, textSources) {
   const dir = path.join(ROOT, '.fonts');
@@ -33,7 +35,7 @@ export async function buildWebfonts(outDir, textSources) {
     const text = f.text === 'latin' ? LATIN : f.text || all;
     const buf = await subsetFont(fs.readFileSync(path.join(dir, f.file)), text, { targetFormat: 'woff2' });
     fs.writeFileSync(path.join(outDir, f.out), buf);
-    css.push(`@font-face{font-family:"${f.family}";src:url("${f.out}") format("woff2");font-weight:${f.weight};font-style:${f.style || 'normal'};font-display:swap${f.range ? `;unicode-range:${f.range}` : ''}}`);
+    css.push(`@font-face{font-family:"${f.family}";src:url("${f.out}") format("woff2");font-weight:${f.weight};font-style:${f.style || 'normal'};font-display:swap;ascent-override:116%;descent-override:29%;line-gap-override:0%${f.range ? `;unicode-range:${f.range}` : ''}}`);
   }
   return css.join('\n') + '\n';
 }
