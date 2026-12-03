@@ -129,6 +129,8 @@ export function loadBook({ strict = false } = {}) {
     // 在 GitHub Actions 里由工作流填入实际的 Pages 地址和仓库地址
     url: process.env.SITE_URL || book.网址,
     repo: process.env.GITHUB_REPOSITORY ? `${process.env.GITHUB_SERVER_URL || 'https://github.com'}/${process.env.GITHUB_REPOSITORY}` : book.仓库,
+    feedbackApi: (process.env.FEEDBACK_API ?? book.反馈接口 ?? '').replace(/\/+$/, ''),
+    turnstileSiteKey: (process.env.TURNSTILE_SITE_KEY ?? book.Turnstile公钥 ?? '').trim(),
   };
   for (const v of book.分册) {
     const vdir = path.join(ROOT, 'content', v.目录);

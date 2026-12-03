@@ -1,0 +1,4 @@
+# 复制为 .dev.vars 后填入本地测试凭据（切勿提交 .dev.vars）
+GITHUB_TOKEN=github_pat_xxxxxxxxxxxxxxxxxxxxx
+# 可选：留空时本地开发跳过 Turnstile 校验
+TURNSTILE_SECRET_KEY=

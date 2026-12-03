@@ -5,3 +5,7 @@ dist/
 logo/drafts/
 *.log
 .claude/
+.dev.vars
+worker/.cloudflare/
+worker/dist/
+worker/node_modules/

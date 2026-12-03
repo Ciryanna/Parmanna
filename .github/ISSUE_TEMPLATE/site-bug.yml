@@ -1,0 +1,27 @@
+name: 网站 / PDF / 脚本问题
+description: 反馈网页交互、样式、数字版 PDF 排版或构建检查脚本等程序性问题（与教材内容反馈分开）
+title: "[程序] "
+labels: ["程序:缺陷"]
+body:
+  - type: markdown
+    attributes:
+      value: 此模板仅用于网站功能、样式、PDF 排版或仓库构建脚本问题。如果是物理教材内容纠错或增补，请返回选择“内容纠错”或“内容增补”。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 问题类别
+      options: [网站交互/样式问题, 数字版 PDF 排版问题, 构建/检查脚本问题, 功能建议]
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 问题描述与复现方式
+      description: 请描述遇到了什么异常、期望的表现以及如何复现。
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 页面地址或复现环境（选填）
+      placeholder: 选填，例如页面 URL、浏览器版本或本地 Node/Typst 版本

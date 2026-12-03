@@ -1,0 +1,59 @@
+name: 内容纠错
+description: 发现某节文字、公式、物理概念、排版或素材链接有误，写两句话说明错在哪里即可
+title: "[纠错] "
+labels: [内容反馈, "反馈:纠错"]
+body:
+  - type: markdown
+    attributes:
+      value: 不会用 Git 也没关系，说明错在哪里即可，不需要自己改原文。也可以直接在网站对应节页的块旁点击“批注纠错”。
+  - type: dropdown
+    id: volume
+    attributes:
+      label: 哪一册
+      options: [必修一, 必修二, 必修三, 选择性必修一, 选择性必修二, 选择性必修三]
+    validations:
+      required: true
+  - type: input
+    id: lesson
+    attributes:
+      label: 哪一节
+      placeholder: 例如 2.4 自由落体运动
+    validations:
+      required: true
+  - type: dropdown
+    id: column
+    attributes:
+      label: 哪个栏目
+      options:
+        - 课标要求
+        - 教材分析
+        - 学情分析
+        - 教学目标
+        - 重点难点
+        - 教学流程
+        - 核心问题链
+        - 实验与科普素材
+        - 情境素材
+        - 例题与练习
+        - 物理学史与拓展
+        - 整节 / 其他
+    validations:
+      required: true
+  - type: input
+    id: block
+    attributes:
+      label: 具体块或小标题（选填）
+      placeholder: 选填，例如 探究任务 1、例 2 或某条素材名称
+  - type: textarea
+    id: detail
+    attributes:
+      label: 错在哪里
+      description: 用一两句话说清原内容有什么错误、公式/概念哪里不妥、或哪个链接失效了。
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: 称呼或学校（选填）
+      description: 选填，不填则匿名记录；若填写将仅用于致谢或注明来源。
+      placeholder: 选填，不填则匿名（例如：南京某中学王老师）

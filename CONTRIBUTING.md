@@ -139,8 +139,8 @@ content/
 
 ## 四、怎么提交
 
-1. **小改动**：在网站上点每个栏目旁的“改这一栏”，会打开 GitHub 的编辑页面，改完提交 Pull Request。
-2. **推荐素材但不想碰文件**：在仓库里[填表推荐素材](../../issues/new?template=resource.yml)，维护者会整理进去。
+1. **最省事的反馈（纠错 / 增补）**：直接在网站任意节页悬停资源块点击“批注纠错”，或在栏目旁点击“+ 增补”；不想在站内提交也可以直接填写仓库的[内容纠错](../../issues/new?template=content-fix.yml)或[内容增补](../../issues/new?template=content-add.yml)表单，待处理列表见[勘误看板](../../issues?q=is%3Aissue+label%3A%22%E5%86%85%E5%AE%B9%E5%8F%8D%E9%A6%88%22)。
+2. **小改动**：在网站上点每个栏目旁的“改这一栏”，会打开 GitHub 的编辑页面，改完提交 Pull Request。
 3. **大改动**：fork 仓库，在本地改，运行检查后提交 Pull Request：
 
 ```bash

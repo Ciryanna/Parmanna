@@ -1,0 +1,59 @@
+name: 内容增补
+description: 补充视频/实验/仿真等素材、直达链接、探究任务、教学情境、例题或物理学史拓展
+title: "[增补] "
+labels: [内容反馈, "反馈:增补"]
+body:
+  - type: markdown
+    attributes:
+      value: 欢迎补充直达链接、课堂演示、探究任务、情境材料、例题或拓展内容。不会用 Git 也没关系，写清楚想加什么即可。
+  - type: dropdown
+    id: volume
+    attributes:
+      label: 哪一册
+      options: [必修一, 必修二, 必修三, 选择性必修一, 选择性必修二, 选择性必修三, 全书 / 不确定]
+    validations:
+      required: true
+  - type: input
+    id: lesson
+    attributes:
+      label: 哪一节
+      placeholder: 例如 2.4 自由落体运动（若跨章节可写主题）
+    validations:
+      required: true
+  - type: dropdown
+    id: column
+    attributes:
+      label: 建议归入哪个栏目
+      options:
+        - 实验与科普素材
+        - 教学流程
+        - 情境素材
+        - 例题与练习
+        - 物理学史与拓展
+        - 核心问题链
+        - 学情分析
+        - 重点难点
+        - 课标要求
+        - 教材分析
+        - 教学目标
+        - 其他 / 不确定归哪栏
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 增补内容与看点
+      description: 一两句话说清想增加什么内容、好在哪里、适合用在哪个环节或对标哪个重难点。
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: 参考链接（选填）
+      placeholder: 选填，如 https://www.bilibili.com/video/BV…
+  - type: input
+    id: author
+    attributes:
+      label: 称呼或学校（选填）
+      description: 选填，不填则匿名记录；若填写将仅用于致谢或注明来源。
+      placeholder: 选填，不填则匿名（例如：南京某中学王老师）
