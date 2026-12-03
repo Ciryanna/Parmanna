@@ -6,9 +6,10 @@ import { makeHtmlRenderer, stripLead, escHtml as e } from './to-html.mjs';
 export const cnum = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六'];
 const linkLabel = (url, label) => (!label || /^https?:\/\//.test(label) ? url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0] : label);
 
-// 单独拿出来（资源篮）的 HTML 里不要选用控件
+// 单独拿出来（资源篮）的 HTML 里不要选用与反馈控件
 const noPick = (h) => h
-  .replace(/<button[^>]*class="pick-(?:pill|group)[^"]*"[^>]*>[\s\S]*?<\/button>/g, '')
+  .replace(/<span[^>]*class="item-pills[^"]*"[^>]*>[\s\S]*?<\/span>/g, '')
+  .replace(/<button[^>]*class="(?:pick-(?:pill|group)|fb-(?:pill|add))[^"]*"[^>]*>[\s\S]*?<\/button>/g, '')
   .replace(/<div class="group-head">[\s\S]*?<\/div>/g, '');
 const injectPick = (row, pill) => row.replace(/<\/td>\s*$/, `${pill}</td>`);
 
@@ -19,10 +20,12 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
   const toc = [];
   const out = [];
 
-  // 叶子选用按钮（大块或小块）；有小块的大块用内嵌在标题条里的全选按钮
+  // 叶子选用按钮 + 纠错批注按钮（大块或小块）；有小块的大块用内嵌在标题条里的全选按钮
   const pickPill = (b, name) => `<button type="button" class="pick-pill" data-pick-btn="${b.id}"${b.parent ? ` data-parent="${b.parent}"` : ''} aria-pressed="false" aria-label="选用「${e(name)}」"><span class="pick-ic" aria-hidden="true"></span><span class="pick-txt">选用</span></button>`;
+  const fbPill = (b, name) => `<button type="button" class="fb-pill no-print" data-fb-fix="${b.id}" title="批注这一块的错误或问题" aria-label="对「${e(name)}」批注纠错">${icon('flag')}</button>`;
+  const itemPills = (b, name) => `<span class="item-pills no-print">${pickPill(b, name)}${fbPill(b, name)}</span>`;
   const pickGroup = (b, labelText = '全选', extraCls = '') => `<button type="button" class="pick-group${extraCls ? ' ' + extraCls : ''}" data-pick-group="${b.id}" aria-pressed="false" title="全选或取消整个「${e(b.title || '')}」"><span class="pick-ic" aria-hidden="true"></span><span class="pick-txt">${labelText}</span></button>`;
-  const edit = (col) => `<a class="edit" href="${editUrl(col.file)}" target="_blank" rel="noopener" title="在 GitHub 上改这一栏">${icon('pencil')}<span>改</span></a>`;
+  const edit = (col) => `<a class="edit" href="${editUrl(col.file)}" target="_blank" rel="noopener" title="在 GitHub 上改这一栏">${icon('pencil')}<span>改</span></a><button type="button" class="edit fb-add no-print" data-fb-add="${col.id}" title="向「${e(col.name)}」提增补建议">${icon('plus')}<span>增补</span></button>`;
 
   let major = 0, last = null, sub = 0;
   const titles = [...new Set(columns.map((c) => c.大标题))];
@@ -47,20 +50,20 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
     const label = (b) => (b.title ? `<h4 class="label">${title(b)}</h4>` : '');
     const subWrap = (sub, inner) => {
       singles.push({ b: sub, col: col.id, parent: sub.parent, html: `<div class="sub">${noPick(inner)}</div>` });
-      return `<div class="sub" id="${sub.id}" data-item="${sub.id}" data-parent="${sub.parent}">${pickPill(sub, sub.title)}${inner}</div>`;
+      return `<div class="sub" id="${sub.id}" data-item="${sub.id}" data-parent="${sub.parent}" data-title="${e(sub.title)}">${itemPills(sub, sub.title)}${inner}</div>`;
     };
     const wrap = (b, inner) => {
       singles.push({ b, col: col.id, html: `<div class="blk">${noPick(inner)}</div>` });
-      if (b.subs?.length) return `<div class="blk blk--subs" id="${b.id}" data-group="${b.id}">${inner}</div>`;
-      return `<div class="blk" id="${b.id}" data-item="${b.id}">${pickPill(b, name(b))}${inner}</div>`;
+      if (b.subs?.length) return `<div class="blk blk--subs" id="${b.id}" data-group="${b.id}" data-title="${e(name(b))}">${inner}</div>`;
+      return `<div class="blk" id="${b.id}" data-item="${b.id}" data-title="${e(name(b))}">${itemPills(b, name(b))}${inner}</div>`;
     };
     const generic = (b) => wrap(b, label(b) + R.blocks(b.nodes));
     // 表格类栏目：每块是表里的一组行（不再单独加“选用”空列）
     const tableOf = (cls, heads, rows) => `<div class="tbl-wrap"><table class="tbl ${cls}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${rows.map((r) => {
       const cleanGroup = `<tbody class="blk">${r.rows.map((cells) => `<tr>${cells}</tr>`).join('')}</tbody>`;
       singles.push({ b: r.b, col: col.id, html: `<div class="tbl-wrap"><table class="tbl ${cls}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${cleanGroup}</table></div>` });
-      const pill = pickPill(r.b, name(r.b));
-      return `<tbody class="blk" id="${r.b.id}" data-item="${r.b.id}">${r.rows.map((cells, i) => `<tr>${i === 0 ? injectPick(cells, pill) : cells}</tr>`).join('')}</tbody>`;
+      const pill = itemPills(r.b, name(r.b));
+      return `<tbody class="blk" id="${r.b.id}" data-item="${r.b.id}" data-title="${e(name(r.b))}">${r.rows.map((cells, i) => `<tr>${i === 0 ? injectPick(cells, pill) : cells}</tr>`).join('')}</tbody>`;
     }).join('')}</table></div>`;
 
     let body = '';
@@ -179,7 +182,7 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
             const u = b.subs[i];
             const rowHtml = cells(r);
             singles.push({ b: u, col: col.id, parent: u.parent, html: `<div class="tbl-wrap"><table class="tbl tbl--xq"><thead><tr>${th}</tr></thead><tbody class="sub"><tr>${rowHtml}</tr></tbody></table></div>` });
-            return `<tbody class="sub" id="${u.id}" data-item="${u.id}" data-parent="${u.parent}"><tr>${injectPick(rowHtml, pickPill(u, u.title))}</tr></tbody>`;
+            return `<tbody class="sub" id="${u.id}" data-item="${u.id}" data-parent="${u.parent}" data-title="${e(u.title)}"><tr>${injectPick(rowHtml, itemPills(u, u.title))}</tr></tbody>`;
           }).join('');
           const hdr = b.title ? `<h4 class="label"><span>${title(b)}</span>${pickGroup(b)}</h4>` : `<div class="group-head"><span>${e(col.name)}</span>${pickGroup(b)}</div>`;
           return wrap(b, hdr + `<div class="tbl-wrap"><table class="tbl tbl--xq"><thead><tr>${th}</tr></thead>${bodies}</table></div>`);
@@ -193,7 +196,7 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
       default:
         body = B.map(generic).join('');
     }
-    out.push(`<section class="col" id="${col.id}">${head}${body}</section>`);
+    out.push(`<section class="col" id="${col.id}" data-col-id="${col.id}" data-col-name="${e(col.name)}" data-col-file="${e(col.file)}">${head}${body}</section>`);
   }
   return { html: out.join('\n'), toc, singles };
 }

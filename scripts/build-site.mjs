@@ -43,6 +43,8 @@ const ICON = {
   right: '<path d="m9 18 6-6-6-6"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   select: '<rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
 };
 const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -64,9 +66,9 @@ paint();addEventListener('pageshow',function(e){if(e.persisted)paint()})})()`;
 }
 function layout({ title, depth, current = null, body, desc = '', vol = null, isLesson = false }) {
   const r = '../'.repeat(depth);
-  const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['contribute/', '参与编写']];
+  const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['feedback/', '勘误看板'], ['contribute/', '参与编写']];
   return `<!doctype html>
-<html lang="zh-CN" data-root="${r}">
+<html lang="zh-CN" data-root="${r}" data-feedback-api="${e(book.feedbackApi)}" data-turnstile-key="${e(book.turnstileSiteKey)}" data-repo="${e(repo)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -108,6 +110,7 @@ ${vol ? '' : `<link rel="icon" href="${r}favicon.ico" sizes="48x48" data-ico>\n`
   <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="license noopener">内容 CC BY-NC-SA 4.0</a>
   <a href="${repo}/blob/main/NOTICE.md" target="_blank" rel="noopener">版权说明</a>
   <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>
+  <a href="${r}feedback/">勘误看板</a>
   <a href="${r}contribute/">参与编写</a>
   <span>版本 ${e(book.version)} · ${today}</span>
 </div></footer>
@@ -193,6 +196,7 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
       <button class="e-btn e-btn--outline e-btn--sm select-btn" type="button" data-select-mode aria-pressed="false">${icon('select')}<span>选材模式</span><kbd class="kbd">S</kbd></button>
       <button class="e-btn e-btn--outline e-btn--sm" type="button" data-pick-all>${icon('check')}<span>选用本节全部</span></button>
       <a class="e-btn e-btn--outline e-btn--sm" href="../../${lessonPdf(l)}">${icon('download')}本节 PDF</a>
+      <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-add="">${icon('plus')}<span>向本节提增补建议</span></button>
       <a class="e-btn e-btn--ghost e-btn--sm" href="${viewUrl(l.dir)}" target="_blank" rel="noopener">${icon('file')}在 GitHub 上看源文件</a>
     </div>
   </aside>`;
@@ -201,7 +205,7 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
     ${toc}
     <div class="lesson-main">
       ${crumbs([['../../', '首页'], ['../', `人教版 ${vol.name}`], [`../#ch${chap.digit}`, `第${cn[+chap.digit]}章 ${chap.title}`]])}
-      <article class="paper book">
+      <article class="paper book" data-lesson="${l.id}" data-vol="${vol.id}" data-vol-name="${e(vol.name)}" data-lesson-num="${l.number}" data-lesson-title="${e(l.title)}" data-lesson-url="${e(lessonPath(l))}">
         <span class="thumb" aria-hidden="true">${chap.digit}</span>
         <div class="running"><span>第${cn[+chap.digit]}章　${e(chap.title)}</span><a href="../../${lessonPdf(l)}">本节 PDF</a></div>
         <header class="sec-head"><h1><span class="sect">§</span> ${l.number}　${e(l.title)}</h1><div class="orn" aria-hidden="true"><i></i><s></s><i></i></div></header>
@@ -254,12 +258,12 @@ write('data/kids.json', JSON.stringify(kids));
     const link = b.meta.链接;
     const kind = link?.url ? link.kind : 'none';
     const desc = b.text.slice(0, 80);
-    rows.push(`<tr data-vol="${vol.id}" data-type="${e(type)}" data-kind="${kind}" data-q="${e((b.title + ' ' + b.text + ' ' + l.title).toLowerCase())}">
+    rows.push(`<tr data-vol="${vol.id}" data-vol-name="${e(vol.name)}" data-lesson="${l.id}" data-lesson-num="${l.number}" data-lesson-title="${e(l.title)}" data-lesson-url="${e(lessonPath(l))}" data-col="sucai" data-col-name="实验与科普素材" data-col-file="${e(c.file)}" data-title="${e(b.title)}" data-type="${e(type)}" data-kind="${kind}" data-q="${e((b.title + ' ' + b.text + ' ' + l.title).toLowerCase())}">
       <td><label class="pick"><input type="checkbox" data-pick="${b.id}" aria-label="选用「${e(b.title)}」"></label></td>
       <td><div class="t"><a href="../${lessonPath(l)}#${b.id}">${e(b.title)}</a></div><div class="where">${e(desc)}${b.text.length > 80 ? '…' : ''}</div></td>
       <td><span class="e-badge">${e(type)}</span></td>
       <td><a href="../${lessonPath(l)}">${l.number} ${e(l.title)}</a><div class="where">${e(vol.name)}${b.meta.环节 ? ' · ' + e(b.meta.环节.text) : ''}${b.meta.对标 ? ' · ' + e(b.meta.对标.text) : ''}</div></td>
-      <td>${link?.url ? `<a class="e-btn e-btn--outline e-btn--sm" href="${e(link.url)}" target="_blank" rel="noopener">${icon('external')}${kind === 'search' ? '检索' : '直达'}</a>` : `<span class="muted">${b.meta.获取 ? e(b.meta.获取.text) : '—'}</span>`}</td>
+      <td><div class="res-ops">${link?.url ? `<a class="e-btn e-btn--outline e-btn--sm" href="${e(link.url)}" target="_blank" rel="noopener">${icon('external')}${kind === 'search' ? '检索' : '直达'}</a>` : `<span class="muted">${b.meta.获取 ? e(b.meta.获取.text) : '—'}</span>`}<button class="e-btn e-btn--ghost e-btn--sm res-fb" type="button" data-fb-fix="${b.id}" title="反馈这条素材链接失效或信息有误">${icon('flag')}<span class="sr-only">报错</span></button></div></td>
     </tr>`);
   }
   const typeChips = [...types].sort((a, b) => b[1] - a[1]);
@@ -270,6 +274,7 @@ write('data/kids.json', JSON.stringify(kids));
     <input class="e-input" type="search" placeholder="筛选：名称、内容、节名" data-filter-q aria-label="筛选素材">
     <span class="grow"></span>
     <span class="muted" data-filter-count>${rows.length} 条</span>
+    <button class="e-btn e-btn--outline e-btn--sm" type="button" data-fb-add="sucai">${icon('plus')}推荐素材 / 增补</button>
     <button class="e-btn e-btn--outline e-btn--sm" type="button" data-pick-visible>${icon('check')}选用筛出的全部</button>
   </div>
   <div class="toolbar">
@@ -349,9 +354,34 @@ write('basket/index.html', layout({ title: '资源篮', depth: 1, body: `<div cl
     .replace(/href="(?!https?:|#|\/)([^"]*(?:\.md|LICENSE))"/g, (m, p) => `target="_blank" rel="noopener" href="${repo}/blob/main/${p}"`);
   write('contribute/index.html', layout({ title: '参与编写', depth: 1, current: 'contribute/', body: `<div class="wrap narrow">
     <h1 class="page-title">参与编写</h1>
-    <p class="page-sub">内容都在 <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>里，改完合并后网站和 PDF 自动更新。不会用 Git 也可以<a href="${repo}/issues/new?template=resource.yml" target="_blank" rel="noopener">填表推荐素材</a>。</p>
+    <p class="page-sub">内容都在 <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>里，改完合并后网站和 PDF 自动更新。不会用 Git 可以直接在节页内批注，或填表提交<a href="${repo}/issues/new?template=content-fix.yml" target="_blank" rel="noopener">内容纠错</a> / <a href="${repo}/issues/new?template=content-add.yml" target="_blank" rel="noopener">内容增补</a>；待处理列表见<a href="../feedback/">勘误看板</a>。</p>
     <div class="doc prose">${html}</div></div>` }));
 }
+
+// ── 勘误与增补看板 ──
+write('feedback/index.html', layout({ title: '勘误看板', depth: 1, current: 'feedback/', body: `<div class="wrap narrow">
+  <h1 class="page-title">勘误与增补看板</h1>
+  <p class="page-sub">汇集来自站内批注与 GitHub 的教材内容纠错和增补建议（与网站/PDF 程序开发 Issue 隔离）。发现问题可直接去对应节页点块旁小旗批注。</p>
+  <div class="toolbar">
+    <input class="e-input" type="search" placeholder="筛选：节名、关键词、问题描述" data-fb-q aria-label="筛选反馈">
+    <span class="grow"></span>
+    <span class="muted" data-fb-count></span>
+    <button class="e-btn e-btn--sm" type="button" data-fb-add="">${icon('plus')}提交增补 / 建议</button>
+    <a class="e-btn e-btn--outline e-btn--sm" href="${repo}/issues?q=is%3Aissue+label%3A%22%E5%86%85%E5%AE%B9%E5%8F%8D%E9%A6%88%22" target="_blank" rel="noopener">${icon('external')}GitHub 原列表</a>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group" data-fb-filter="state"><span>状态</span><button class="chip" aria-pressed="true" data-v="open">待处理</button><button class="chip" aria-pressed="false" data-v="closed">已修正</button><button class="chip" aria-pressed="false" data-v="all">全部</button></div>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group" data-fb-filter="kind"><span>类型</span><button class="chip" aria-pressed="true" data-v="">全部</button><button class="chip" aria-pressed="false" data-v="fix">纠错</button><button class="chip" aria-pressed="false" data-v="add">增补</button></div>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group" data-fb-filter="vol"><span>册</span><button class="chip" aria-pressed="true" data-v="">全部</button>${book.volumes.map((v) => `<button class="chip" aria-pressed="false" data-v="${v.id}">${e(v.name)}</button>`).join('')}</div>
+  </div>
+  <div class="fb-board" data-fb-board>
+    <div class="empty">正在载入看板数据……</div>
+  </div>
+</div>` }));
 
 write('404.html', layout({ title: '找不到页面', depth: 0, body: `<div class="wrap narrow"><div class="empty"><b>这个页面不存在</b>可能是节号改了。回<a href="./">首页</a>，或者<a href="search/">搜索</a>。</div></div>` }).replace('data-root=""', `data-root="${new URL(site).pathname}"`).replace('<meta charset="utf-8">', `<meta charset="utf-8">
 <base href="${new URL(site).pathname}">`));

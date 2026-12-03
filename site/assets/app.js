@@ -224,7 +224,7 @@
       hot = el;
       hot?.classList.add('is-hot');
     };
-    const pillOf = (el) => el && $(`[data-pick-btn="${el.dataset.item}"]`, el);
+    const pillOf = (el) => el && ($(`[data-pick-btn="${el.dataset.item}"]`, el)?.closest('.item-pills') || $(`[data-pick-btn="${el.dataset.item}"]`, el));
     const distTo = (r, x, y) => {
       const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
       const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
@@ -234,9 +234,10 @@
       if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
       const x = ev.clientX, y = ev.clientY, now = performance.now();
       const dx = x - lastX, dy = y - lastY;
-      const onPill = ev.target.closest?.('.pick-pill');
+      const onPill = ev.target.closest?.('.item-pills, .pick-pill');
+      const onPillItem = onPill?.closest?.('[data-item]');
       const hit = ev.target.closest?.('.book [data-item]') || null;
-      if (hot && onPill && onPill.dataset.pickBtn === hot.dataset.item) {
+      if (hot && onPill && onPillItem === hot) {
         clearTimeout(clearT); clearT = null;
         lockUntil = now + 450;
         lastX = x; lastY = y;
@@ -502,6 +503,577 @@
 
     window.addEventListener('storage', (ev) => { if (ev.key === KEY) render(); });
     render().then(sync);
+  }
+
+  // ── 站内批注纠错、增补建议与勘误看板 ──
+  const FEEDBACK_API = (document.documentElement.dataset.feedbackApi || '').replace(/\/+$/, '');
+  const TURNSTILE_KEY = (document.documentElement.dataset.turnstileKey || '').trim();
+  const REPO_URL = (document.documentElement.dataset.repo || 'https://github.com/Ciryanna/Parmanna').replace(/\/+$/, '');
+  const FB_COLUMNS = [
+    ['kebiao', '课标要求'],
+    ['jiaocai', '教材分析'],
+    ['xueqing', '学情分析'],
+    ['mubiao', '教学目标'],
+    ['zhongnan', '重点难点'],
+    ['liucheng', '教学流程'],
+    ['wentilian', '核心问题链'],
+    ['sucai', '实验与科普素材'],
+    ['qingjing', '情境素材'],
+    ['lianxi', '例题与练习'],
+    ['shi', '物理学史与拓展'],
+    ['other', '其他 / 不确定归哪栏'],
+  ];
+  const FB_VOLUMES = [
+    ['b1', '必修一'],
+    ['b2', '必修二'],
+    ['b3', '必修三'],
+    ['x1', '选择性必修一'],
+    ['x2', '选择性必修二'],
+    ['x3', '选择性必修三'],
+  ];
+
+  function extractExcerpt(el) {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    $$('.item-pills, .pick-pill, .fb-pill, .fb-badge, .group-head, .pick-group', clone).forEach((n) => n.remove());
+    return (clone.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  }
+
+  function contextFromTrigger(btn, kind) {
+    const bookEl = $('.paper.book[data-lesson]');
+    const colEl = btn?.closest?.('[data-col-id]');
+    const rowEl = btn?.closest?.('tr[data-lesson]');
+    const itemEl = btn?.closest?.('[data-item]');
+
+    if (rowEl) {
+      return {
+        kind,
+        vol: rowEl.dataset.vol || '',
+        volName: rowEl.dataset.volName || '',
+        lesson: rowEl.dataset.lesson || '',
+        lessonNum: rowEl.dataset.lessonNum || '',
+        lessonTitle: rowEl.dataset.lessonTitle || '',
+        lessonUrl: rowEl.dataset.lessonUrl || '',
+        col: rowEl.dataset.col || 'sucai',
+        colName: rowEl.dataset.colName || '实验与科普素材',
+        block: btn.dataset.fbFix || '',
+        blockTitle: rowEl.dataset.title || '',
+        file: rowEl.dataset.colFile || '',
+        excerpt: ($('.where', rowEl)?.textContent || '').trim().slice(0, 120),
+      };
+    }
+
+    const colId = (kind === 'add' && btn?.dataset?.fbAdd) ? btn.dataset.fbAdd : (colEl?.dataset.colId || '');
+    const colMeta = FB_COLUMNS.find(([id]) => id === colId);
+    return {
+      kind,
+      vol: bookEl?.dataset.vol || '',
+      volName: bookEl?.dataset.volName || '',
+      lesson: bookEl?.dataset.lesson || '',
+      lessonNum: bookEl?.dataset.lessonNum || '',
+      lessonTitle: bookEl?.dataset.lessonTitle || '',
+      lessonUrl: bookEl?.dataset.lessonUrl || '',
+      col: colId,
+      colName: colEl?.dataset.colName || colMeta?.[1] || '',
+      block: kind === 'fix' ? (btn?.dataset?.fbFix || itemEl?.dataset.item || '') : '',
+      blockTitle: kind === 'fix' ? (itemEl?.dataset.title || '') : '',
+      file: colEl?.dataset.colFile || '',
+      excerpt: kind === 'fix' ? extractExcerpt(itemEl) : '',
+    };
+  }
+
+  function buildGithubTemplateUrl(ctx, formValues) {
+    const isFix = ctx.kind === 'fix';
+    const u = new URL(`${REPO_URL}/issues/new`);
+    u.searchParams.set('template', isFix ? 'content-fix.yml' : 'content-add.yml');
+    if (ctx.volName) u.searchParams.set('volume', ctx.volName);
+    const lessonText = [ctx.lessonNum, ctx.lessonTitle].filter(Boolean).join(' ') || formValues.lessonInput || '';
+    if (lessonText) u.searchParams.set('lesson', lessonText);
+    const colName = formValues.colName || ctx.colName;
+    if (colName) u.searchParams.set('column', colName);
+    if (isFix && ctx.blockTitle) u.searchParams.set('block', ctx.blockTitle);
+    if (formValues.content) u.searchParams.set('detail', formValues.content);
+    if (!isFix && formValues.link) u.searchParams.set('link', formValues.link);
+    if (formValues.author) u.searchParams.set('author', formValues.author);
+    return u.toString();
+  }
+
+  let turnstilePromise = null;
+  function loadTurnstile() {
+    if (!TURNSTILE_KEY) return Promise.resolve(null);
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (!turnstilePromise) {
+      turnstilePromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.onload = () => resolve(window.turnstile || null);
+        s.onerror = () => resolve(null);
+        document.head.append(s);
+      });
+    }
+    return turnstilePromise;
+  }
+
+  let fbDialog = null;
+  let fbCtx = null;
+  let tsWidgetId = null;
+  let tsToken = '';
+
+  function ensureFbDialog() {
+    if (fbDialog) return fbDialog;
+    const d = document.createElement('dialog');
+    d.className = 'e-dialog fb-dialog';
+    d.innerHTML = `<form method="dialog" class="fb-form" novalidate>
+      <div class="fb-head">
+        <span class="e-badge" data-fb-badge>批注纠错</span>
+        <h3 data-fb-heading>批注这一块的错误</h3>
+        <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-fb-close aria-label="关闭">✕</button>
+      </div>
+      <div class="fb-loc" data-fb-loc></div>
+      <blockquote class="fb-excerpt" data-fb-excerpt hidden></blockquote>
+      <div class="fb-scope" data-fb-scope hidden>
+        <label class="e-field"><span class="e-label">哪一册</span>
+          <select class="e-select" name="vol">${['<option value="">全书 / 不确定</option>', ...FB_VOLUMES.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`)].join('')}</select>
+        </label>
+        <label class="e-field"><span class="e-label">哪一节 <span class="fb-opt">选填</span></span>
+          <input class="e-input" name="lessonInput" type="text" maxlength="60" placeholder="例如 2.4 自由落体运动">
+        </label>
+      </div>
+      <label class="e-field" data-fb-col-wrap hidden>
+        <span class="e-label">建议归入哪个栏目</span>
+        <select class="e-select" name="col">${FB_COLUMNS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select>
+      </label>
+      <label class="e-field">
+        <span class="e-label" data-fb-prompt>错在哪里</span>
+        <textarea class="e-textarea" name="content" rows="4" maxlength="1500" required placeholder="一两句话说明错在哪里即可，不需要自己改原文。"></textarea>
+        <span class="e-hint" data-fb-hint>不用改源码，提交后系统会自动去重并通知维护者。</span>
+      </label>
+      <label class="e-field" data-fb-link-wrap hidden>
+        <span class="e-label">参考链接 <span class="fb-opt">选填</span></span>
+        <input class="e-input" name="link" type="url" maxlength="500" placeholder="选填，如 https://www.bilibili.com/video/BV…">
+      </label>
+      <label class="e-field">
+        <span class="e-label">称呼或学校 <span class="fb-opt fb-opt--em">选填</span></span>
+        <input class="e-input" name="author" type="text" maxlength="40" placeholder="选填，不填则匿名提交（例如：南京某中学王老师）">
+      </label>
+      <input type="text" name="website" tabindex="-1" autocomplete="off" class="fb-hp" aria-hidden="true">
+      <div class="fb-ts" data-fb-ts hidden></div>
+      <div class="e-alert" data-fb-status hidden></div>
+      <div class="e-dialog__actions">
+        <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-close>取消</button>
+        <button class="e-btn e-btn--sm" type="submit" data-fb-submit>提交反馈</button>
+      </div>
+    </form>`;
+    document.body.append(d);
+
+    d.addEventListener('click', (ev) => {
+      if (ev.target === d || ev.target.closest('[data-fb-close]')) d.close();
+    });
+
+    const form = $('form', d);
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!fbCtx) return;
+
+      const content = form.content.value.trim();
+      const link = form.link.value.trim();
+      const author = form.author.value.trim();
+      const website = form.website.value;
+      const statusEl = $('[data-fb-status]', d);
+      const submitBtn = $('[data-fb-submit]', d);
+      const showStatus = (type, html) => {
+        statusEl.className = `e-alert e-alert--${type}`;
+        statusEl.innerHTML = html;
+        statusEl.hidden = false;
+      };
+
+      const selectedCol = fbCtx.kind === 'add' ? form.col.value : fbCtx.col;
+      const selectedColName = FB_COLUMNS.find(([id]) => id === selectedCol)?.[1] || fbCtx.colName;
+      const selectedVol = fbCtx.vol || form.vol?.value || '';
+      const selectedVolName = fbCtx.volName || FB_VOLUMES.find(([id]) => id === selectedVol)?.[1] || '';
+
+      if (!FEEDBACK_API) {
+        const ghUrl = buildGithubTemplateUrl(
+          { ...fbCtx, vol: selectedVol, volName: selectedVolName, col: selectedCol, colName: selectedColName },
+          { content, link, author, lessonInput: form.lessonInput?.value?.trim(), colName: selectedColName },
+        );
+        window.open(ghUrl, '_blank', 'noopener');
+        d.close();
+        return;
+      }
+
+      if (content.length < 4) {
+        showStatus('warning', '<div><strong>请再多写几个字</strong>至少填写 4 个字的说明，方便维护者定位问题。</div>');
+        form.content.focus();
+        return;
+      }
+      if (link && !/^https?:\/\/[^\s]+$/i.test(link)) {
+        showStatus('warning', '<div><strong>链接格式有误</strong>参考链接需以 http:// 或 https:// 开头。</div>');
+        form.link.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      const origLabel = submitBtn.textContent;
+      submitBtn.textContent = 'AI 审核与查重中…';
+      statusEl.hidden = true;
+
+      const lessonInput = form.lessonInput?.value?.trim() || '';
+      const payload = {
+        ...fbCtx,
+        vol: selectedVol,
+        volName: selectedVolName,
+        col: selectedCol === 'other' ? '' : selectedCol,
+        colName: selectedColName,
+        lessonTitle: fbCtx.lessonTitle || lessonInput,
+        content,
+        link: link || undefined,
+        author: author || undefined,
+        website,
+        turnstileToken: tsToken || undefined,
+      };
+
+      try {
+        const res = await fetch(`${FEEDBACK_API}/api/feedback`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.ok) {
+          const linkHtml = data.issue?.htmlUrl
+            ? ` <a href="${esc(data.issue.htmlUrl)}" target="_blank" rel="noopener">查看 #${data.issue.number}</a>`
+            : '';
+          showStatus('success', `<div><strong>提交成功</strong>${esc(data.message || '已记录到勘误看板。')}${linkHtml}</div>`);
+          form.content.value = '';
+          form.link.value = '';
+          if (fbCtx.lesson && $('.lesson')) loadLessonOpenIssues(fbCtx.lesson);
+          if ($('[data-fb-board]')) loadFeedbackBoard(true);
+        } else if (res.status === 422 || data.status === 'rejected') {
+          showStatus('warning', `<div><strong>未通过自动审核</strong>${esc(data.message || '内容似乎与本节无关或信息不足，请补充具体描述。')}</div>`);
+        } else {
+          const fallbackUrl = buildGithubTemplateUrl(payload, { content, link, author, lessonInput, colName: selectedColName });
+          showStatus('danger', `<div><strong>提交失败</strong>${esc(data.message || '服务暂时不可用。')} <a href="${esc(fallbackUrl)}" target="_blank" rel="noopener">改用 GitHub 表单提交</a></div>`);
+        }
+      } catch {
+        const fallbackUrl = buildGithubTemplateUrl(payload, { content, link, author, lessonInput, colName: selectedColName });
+        showStatus('danger', `<div><strong>网络连接失败</strong>无法连接反馈接口。<a href="${esc(fallbackUrl)}" target="_blank" rel="noopener">点此转到 GitHub 表单提交</a></div>`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origLabel;
+        if (TURNSTILE_KEY && window.turnstile && tsWidgetId != null) {
+          try { window.turnstile.reset(tsWidgetId); tsToken = ''; } catch {}
+        }
+      }
+    });
+
+    fbDialog = d;
+    return d;
+  }
+
+  async function openFeedbackDialog(ctx) {
+    fbCtx = ctx;
+    const d = ensureFbDialog();
+    const form = $('form', d);
+    const isFix = ctx.kind === 'fix';
+
+    $('[data-fb-badge]', d).textContent = isFix ? '批注纠错' : '内容增补';
+    $('[data-fb-badge]', d).className = `e-badge ${isFix ? 'e-badge--warning' : 'e-badge--accent'}`;
+    $('[data-fb-heading]', d).textContent = isFix ? '批注这一块的错误' : '提交内容增补建议';
+
+    const locText = [
+      ctx.volName,
+      [ctx.lessonNum, ctx.lessonTitle].filter(Boolean).join(' '),
+      ctx.colName,
+      ctx.blockTitle,
+    ].filter(Boolean).join(' · ') || '全书范围';
+    $('[data-fb-loc]', d).textContent = `位置：${locText}`;
+
+    const exEl = $('[data-fb-excerpt]', d);
+    if (ctx.excerpt) { exEl.textContent = `原文摘录：${ctx.excerpt}`; exEl.hidden = false; }
+    else { exEl.hidden = true; }
+
+    $('[data-fb-scope]', d).hidden = !!ctx.lesson;
+    $('[data-fb-col-wrap]', d).hidden = isFix;
+    $('[data-fb-link-wrap]', d).hidden = isFix;
+
+    if (!isFix) {
+      form.col.value = ctx.col && FB_COLUMNS.some(([id]) => id === ctx.col) ? ctx.col : 'sucai';
+    }
+    if (!ctx.lesson) {
+      form.vol.value = ctx.vol || '';
+      form.lessonInput.value = '';
+    }
+
+    $('[data-fb-prompt]', d).textContent = isFix ? '错在哪里' : '想增加什么内容';
+    form.content.placeholder = isFix
+      ? '一两句话说明哪里写错了、公式或概念哪里不妥、或哪个链接失效了。'
+      : '一两句话说清想增加什么素材、探究任务、例题或拓展，以及用在哪里。';
+
+    const statusEl = $('[data-fb-status]', d);
+    const submitBtn = $('[data-fb-submit]', d);
+    if (!FEEDBACK_API) {
+      $('[data-fb-hint]', d).textContent = '站内直连接口尚未启用：点击提交将打开预填好位置的 GitHub 表单页。';
+      submitBtn.textContent = '前往 GitHub 提交';
+    } else {
+      $('[data-fb-hint]', d).textContent = '不用改原文，提交后会自动筛选垃圾信息并与已有待处理反馈合并去重。';
+      submitBtn.textContent = '提交反馈';
+    }
+    statusEl.hidden = true;
+    form.content.value = '';
+    form.link.value = '';
+    form.website.value = '';
+
+    d.showModal();
+
+    const tsBox = $('[data-fb-ts]', d);
+    if (FEEDBACK_API && TURNSTILE_KEY) {
+      tsBox.hidden = false;
+      const ts = await loadTurnstile();
+      if (ts) {
+        tsBox.innerHTML = '';
+        tsToken = '';
+        tsWidgetId = ts.render(tsBox, {
+          sitekey: TURNSTILE_KEY,
+          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          callback: (tok) => { tsToken = tok; },
+          'expired-callback': () => { tsToken = ''; },
+        });
+      }
+    } else {
+      tsBox.hidden = true;
+      tsBox.innerHTML = '';
+    }
+  }
+
+  let listDialog = null;
+  function openBlockIssuesDialog(blockTitle, items, ctxForNew) {
+    if (!listDialog) {
+      const d = document.createElement('dialog');
+      d.className = 'e-dialog fb-dialog';
+      d.addEventListener('click', (ev) => {
+        if (ev.target === d || ev.target.closest('[data-fb-list-close]')) d.close();
+      });
+      document.body.append(d);
+      listDialog = d;
+    }
+    listDialog.innerHTML = `<div class="fb-head">
+      <span class="e-badge e-badge--warning">待处理勘误</span>
+      <h3>${esc(blockTitle || '本块已有反馈')}</h3>
+      <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-fb-list-close aria-label="关闭">✕</button>
+    </div>
+    <div class="fb-mini-list">${items.map((it) => `<div class="fb-mini-item">
+      <div class="fb-mini-top">
+        <a href="${esc(it.htmlUrl)}" target="_blank" rel="noopener"><b>#${it.number}</b> ${esc(it.title)}</a>
+        <span class="muted">${it.kind === 'fix' ? '纠错' : '增补'}${it.comments > 0 ? ` · ${it.comments + 1} 人关注` : ''}</span>
+      </div>
+      <p>${esc(it.summary)}</p>
+      <button class="e-btn e-btn--outline e-btn--sm" type="button" data-me-too="${it.number}">+1 我也遇到了</button>
+    </div>`).join('')}</div>
+    <div class="e-dialog__actions" style="margin-top:14px">
+      <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-list-close>关闭</button>
+      <button class="e-btn e-btn--sm" type="button" data-fb-new-anyway>反馈其他问题</button>
+    </div>`;
+
+    listDialog.onclick = async (ev) => {
+      const meToo = ev.target.closest('[data-me-too]');
+      if (meToo && FEEDBACK_API) {
+        const num = meToo.dataset.meToo;
+        meToo.disabled = true;
+        meToo.textContent = '提交中…';
+        try {
+          const r = await fetch(`${FEEDBACK_API}/api/feedback/${num}/me-too`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          });
+          const data = await r.json().catch(() => ({}));
+          if (r.ok && data.ok) {
+            meToo.textContent = '已附议 +1';
+            toast(`已为 #${num} 附议 +1`);
+          } else {
+            meToo.disabled = false;
+            meToo.textContent = '+1 我也遇到了';
+            toast(data.message || '附议失败');
+          }
+        } catch {
+          meToo.disabled = false;
+          meToo.textContent = '+1 我也遇到了';
+          toast('网络错误，请稍后重试');
+        }
+        return;
+      }
+      if (ev.target.closest('[data-fb-new-anyway]')) {
+        listDialog.close();
+        openFeedbackDialog(ctxForNew);
+      }
+    };
+    listDialog.showModal();
+  }
+
+  let lessonOpenMap = new Map();
+  async function loadLessonOpenIssues(lessonId) {
+    if (!FEEDBACK_API || !lessonId) return;
+    try {
+      const res = await fetch(`${FEEDBACK_API}/api/feedback?lesson=${encodeURIComponent(lessonId)}&state=open`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.items)) return;
+
+      $$('.fb-badge').forEach((el) => el.remove());
+      lessonOpenMap = new Map();
+      for (const it of data.items) {
+        if (!it.block) continue;
+        if (!lessonOpenMap.has(it.block)) lessonOpenMap.set(it.block, []);
+        lessonOpenMap.get(it.block).push(it);
+      }
+      for (const [blockId, items] of lessonOpenMap) {
+        const target = $(`#${CSS.escape(blockId)}`);
+        if (!target) continue;
+        const badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = 'fb-badge no-print';
+        badge.dataset.fbList = blockId;
+        badge.textContent = `已有 ${items.length} 条待处理`;
+        if (target.tagName === 'TBODY') {
+          const td = $('td:last-child', target);
+          if (td) td.append(badge);
+        } else {
+          target.append(badge);
+        }
+      }
+    } catch {
+      // Fail silently on static lesson pages
+    }
+  }
+
+  // 全局点击代理：纠错、增补、块内待处理勘误徽章
+  document.addEventListener('click', (ev) => {
+    const fixBtn = ev.target.closest('[data-fb-fix]');
+    if (fixBtn) {
+      ev.stopPropagation();
+      openFeedbackDialog(contextFromTrigger(fixBtn, 'fix'));
+      return;
+    }
+    const addBtn = ev.target.closest('[data-fb-add]');
+    if (addBtn) {
+      ev.stopPropagation();
+      openFeedbackDialog(contextFromTrigger(addBtn, 'add'));
+      return;
+    }
+    const listBtn = ev.target.closest('[data-fb-list]');
+    if (listBtn) {
+      ev.stopPropagation();
+      const blockId = listBtn.dataset.fbList;
+      const items = lessonOpenMap.get(blockId) || [];
+      const ctx = contextFromTrigger(listBtn, 'fix');
+      openBlockIssuesDialog(ctx.blockTitle, items, ctx);
+    }
+  });
+
+  const lessonArticle = $('.paper.book[data-lesson]');
+  if (lessonArticle && FEEDBACK_API) {
+    loadLessonOpenIssues(lessonArticle.dataset.lesson);
+  }
+
+  // ── 勘误与增补看板页 ──
+  const fbBoard = $('[data-fb-board]');
+  let fbAllItems = [];
+  const fbState = { state: 'open', kind: '', vol: '', q: '' };
+
+  function renderFeedbackBoard() {
+    if (!fbBoard) return;
+    const qs = fbState.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const listItems = fbAllItems.filter((it) => {
+      if (fbState.state !== 'all' && it.state !== fbState.state) return false;
+      if (fbState.kind && it.kind !== fbState.kind) return false;
+      if (fbState.vol && it.vol !== fbState.vol) return false;
+      if (qs.length) {
+        const hay = `${it.title} ${it.summary} ${it.volName} ${it.lessonNum} ${it.lessonTitle} ${it.colName} ${it.blockTitle}`.toLowerCase();
+        if (!qs.every((t) => hay.includes(t))) return false;
+      }
+      return true;
+    });
+
+    const countEl = $('[data-fb-count]');
+    if (countEl) countEl.textContent = `显示 ${listItems.length} / 共 ${fbAllItems.length} 条`;
+
+    if (!listItems.length) {
+      fbBoard.innerHTML = `<div class="empty"><b>当前筛选下没有记录</b>换个筛选条件，或者点右上角提交一条新的建议。</div>`;
+      return;
+    }
+
+    fbBoard.innerHTML = listItems.map((it) => {
+      const isClosed = it.state === 'closed';
+      const stateCls = isClosed ? 'e-badge--success' : 'e-badge--warning';
+      const stateLabel = isClosed ? '已修正' : '待处理';
+      const kindLabel = it.kind === 'fix' ? '纠错' : '增补';
+      const kindCls = it.kind === 'fix' ? 'e-badge--danger' : 'e-badge--accent';
+      const loc = [it.volName, [it.lessonNum, it.lessonTitle].filter(Boolean).join(' '), it.colName, it.blockTitle].filter(Boolean).join(' · ') || '全书';
+      const date = (it.updatedAt || it.createdAt || '').slice(0, 10);
+      const pageHref = it.pageUrl && it.pageUrl.startsWith('http') ? it.pageUrl : `${ROOT}${it.pageUrl || ''}`;
+      return `<article class="fb-card">
+        <div class="fb-card-top">
+          <span class="e-badge ${stateCls}">${stateLabel}</span>
+          <span class="e-badge ${kindCls}">${kindLabel}</span>
+          ${it.isMultiReport || it.comments > 0 ? `<span class="e-badge e-badge--outline">+${it.comments + 1} 关注</span>` : ''}
+          <span class="fb-card-loc"><a href="${esc(pageHref)}">${esc(loc)}</a></span>
+          <span class="grow"></span>
+          <a class="muted mono fb-num" href="${esc(it.htmlUrl)}" target="_blank" rel="noopener">#${it.number}</a>
+        </div>
+        <h3><a href="${esc(it.htmlUrl)}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
+        ${it.summary ? `<p>${esc(it.summary)}</p>` : ''}
+        <div class="fb-card-foot muted">
+          <span>${it.source === 'site' ? '站内批注' : 'GitHub 表单'}</span>
+          <span>更新于 ${esc(date)}</span>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  async function loadFeedbackBoard(fresh = false) {
+    if (!fbBoard) return;
+    if (!FEEDBACK_API) {
+      const openGh = `${REPO_URL}/issues?q=is%3Aissue+is%3Aopen+label%3A%22%E5%86%85%E5%AE%B9%E5%8F%8D%E9%A6%88%22`;
+      const closedGh = `${REPO_URL}/issues?q=is%3Aissue+is%3Aclosed+label%3A%22%E5%86%85%E5%AE%B9%E5%8F%8D%E9%A6%88%22`;
+      fbBoard.innerHTML = `<div class="empty">
+        <b>站内实时看板接口正在等待绑定自定义域名</b>
+        <p style="margin:8px 0 14px">目前可直接查看 GitHub 上的内容反馈分类列表，或通过预填模板提交纠错与增补。</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <a class="e-btn e-btn--sm" href="${esc(openGh)}" target="_blank" rel="noopener">查看待处理反馈</a>
+          <a class="e-btn e-btn--outline e-btn--sm" href="${esc(closedGh)}" target="_blank" rel="noopener">查看已修正记录</a>
+          <a class="e-btn e-btn--outline e-btn--sm" href="${esc(`${REPO_URL}/issues/new?template=content-fix.yml`)}" target="_blank" rel="noopener">提交纠错</a>
+        </div>
+      </div>`;
+      return;
+    }
+
+    try {
+      const res = await fetch(`${FEEDBACK_API}/api/feedback?state=all${fresh ? '&fresh=1' : ''}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.items)) throw new Error('invalid payload');
+      fbAllItems = data.items;
+      renderFeedbackBoard();
+    } catch {
+      fbBoard.innerHTML = `<div class="empty"><b>暂时无法载入看板数据</b>请稍后刷新，或直接前往 <a href="${esc(`${REPO_URL}/issues?q=is%3Aissue+label%3A%22%E5%86%85%E5%AE%B9%E5%8F%8D%E9%A6%88%22`)}" target="_blank" rel="noopener">GitHub 查看反馈列表</a>。</div>`;
+    }
+  }
+
+  if (fbBoard) {
+    $$('[data-fb-filter]').forEach((g) => g.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      $$('button', g).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      fbState[g.dataset.fbFilter] = b.dataset.v;
+      renderFeedbackBoard();
+    }));
+    $('[data-fb-q]')?.addEventListener('input', (ev) => {
+      fbState.q = ev.target.value;
+      renderFeedbackBoard();
+    });
+    loadFeedbackBoard();
   }
 
   initImages();

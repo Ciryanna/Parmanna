@@ -38,7 +38,7 @@ content/<册>/<章>/<节>/<栏目>.md    一个栏目一个文件，文件里每
 
 | 步骤 | 在哪里 | 发生什么 |
 | --- | --- | --- |
-| 提建议、推荐素材 | Issues | “推荐素材”表单，不用会 Git |
+| 纠错、增补、提建议 | 站内批注 / Issues | 网站内直接批注纠错或提增补建议（无需会 Git），也可填“内容纠错 / 内容增补”表单；可在[勘误看板](https://ciryanna.github.io/Parmanna/feedback/)查看进展 |
 | 改内容 | 网页编辑或 fork，提 Pull Request | 自动检查格式、公式、图片路径，试排改到的节 |
 | 合并 | Pull Request | 合并到 `main` |
 | 出版 | Actions → Pages | 约两分钟后网站和 PDF 更新 |

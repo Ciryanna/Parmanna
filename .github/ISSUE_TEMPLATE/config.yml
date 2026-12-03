@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 直接在网站页面内批注纠错或提增补建议（无需登录 GitHub）
+    url: https://ciryanna.github.io/Parmanna/
+    about: 打开任意一节，悬停资源块即可快速批注纠错，或在栏目旁点“+ 增补”提交建议
+  - name: 查看已有勘误与增补看板
+    url: https://ciryanna.github.io/Parmanna/feedback/
+    about: 提交前可先查看对应章节是否已有待处理勘误或增补记录
