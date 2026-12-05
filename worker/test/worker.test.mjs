@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { extractJsonObject, normalizeTriageOutput } from '../src/ai.ts';
+import { buildDigestEmail, runDailyIssueDigest } from '../src/digest.ts';
 import worker, { filterFeedbackItems } from '../src/index.ts';
 import { buildDuplicateComment, buildIssueBody, decodeMeta, encodeMeta, parseIssueToItem } from '../src/metadata.ts';
 import { verifyTurnstile } from '../src/turnstile.ts';
@@ -335,6 +336,150 @@ test('verifyTurnstile validates token, action, and hostname when secret is set',
       { ...baseEnv, TURNSTILE_SECRET_KEY: 'secret-key' },
     );
     assert.equal(badMeToo.status, 403);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('daily issue digest skips sending when no open issues exist (or only PRs exist)', async () => {
+  const origFetch = globalThis.fetch;
+  const sentEmails = [];
+
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    assert.ok(u.includes('/issues?state=open'));
+    return new Response(
+      JSON.stringify([
+        {
+          number: 99,
+          state: 'open',
+          title: 'Open PR should be ignored',
+          body: '',
+          html_url: 'https://github.com/Ciryanna/Parmanna/pull/99',
+          comments: 0,
+          created_at: '2026-12-05T10:00:00Z',
+          updated_at: '2026-12-05T10:00:00Z',
+          closed_at: null,
+          labels: [],
+          pull_request: {},
+        },
+      ]),
+      { status: 200 },
+    );
+  };
+
+  try {
+    const env = {
+      ...baseEnv,
+      DIGEST_FROM: 'notice@wljxjy.cn',
+      DIGEST_FROM_NAME: '物理教学资源库 · Issue 提醒',
+      DIGEST_TO: 'elwina_work@126.com,wljxjy2611@163.com',
+      EMAIL: {
+        async send(msg) {
+          sentEmails.push(msg);
+          return { messageId: 'should-not-send' };
+        },
+      },
+    };
+
+    const res = await runDailyIssueDigest(env, new Date('2026-12-05T13:00:00Z'));
+    assert.equal(res.sent, false);
+    assert.equal(res.skippedReason, 'no-open-issues');
+
+    await worker.scheduled({ scheduledTime: Date.parse('2026-12-05T13:00:00Z'), cron: '0 13 * * *' }, env);
+    assert.equal(sentEmails.length, 0);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('daily issue digest formats Beijing date, includes all open issues, escapes HTML, and emails both recipients', async () => {
+  const origFetch = globalThis.fetch;
+  const sentEmails = [];
+
+  const mockOpenItems = [
+    {
+      number: 31,
+      state: 'open',
+      title: '[纠错] 3.1 重力公式 <script>alert(1)</script>',
+      body: '公式写法建议调整',
+      html_url: 'https://github.com/Ciryanna/Parmanna/issues/31',
+      comments: 2,
+      created_at: '2026-12-03T12:00:00Z',
+      updated_at: '2026-12-05T08:30:00Z',
+      closed_at: null,
+      labels: [{ name: '内容反馈' }, { name: '待人工复核' }],
+      user: { login: 'teacher-a' },
+      assignees: [{ login: 'Qc-liu0608' }],
+    },
+    {
+      number: 32,
+      state: 'open',
+      title: '网站首页排版建议',
+      body: '无标签普通 Issue',
+      html_url: 'https://github.com/Ciryanna/Parmanna/issues/32',
+      comments: 0,
+      created_at: '2026-12-05T12:15:00Z',
+      updated_at: '2026-12-05T12:15:00Z',
+      closed_at: null,
+      labels: [],
+      user: { login: 'elwina' },
+      assignees: [],
+    },
+    {
+      number: 34,
+      state: 'open',
+      title: 'PR should be excluded',
+      body: '',
+      html_url: 'https://github.com/Ciryanna/Parmanna/pull/34',
+      comments: 0,
+      created_at: '2026-12-05T12:00:00Z',
+      updated_at: '2026-12-05T12:00:00Z',
+      closed_at: null,
+      labels: [],
+      pull_request: {},
+    },
+  ];
+
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    assert.ok(u.includes('/issues?state=open'));
+    assert.ok(!u.includes('labels='));
+    return new Response(JSON.stringify(mockOpenItems), { status: 200 });
+  };
+
+  try {
+    const env = {
+      ...baseEnv,
+      DIGEST_FROM: 'notice@wljxjy.cn',
+      DIGEST_FROM_NAME: '物理教学资源库 · Issue 提醒',
+      DIGEST_TO: 'elwina_work@126.com,wljxjy2611@163.com',
+      EMAIL: {
+        async send(msg) {
+          sentEmails.push(msg);
+          return { messageId: 'msg-123' };
+        },
+      },
+    };
+
+    const preview = buildDigestEmail(mockOpenItems.slice(0, 2), env, new Date('2026-12-05T13:00:00Z'));
+    assert.equal(preview.subject, '[物理教学资源库] 今日有 2 条待处理 Issue（2026-12-05）');
+    assert.ok(!preview.html.includes('<script>'));
+    assert.ok(preview.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+
+    await worker.scheduled({ scheduledTime: Date.parse('2026-12-05T13:00:00Z'), cron: '0 13 * * *' }, env);
+    assert.equal(sentEmails.length, 1);
+    const mail = sentEmails[0];
+    assert.deepEqual(mail.from, { email: 'notice@wljxjy.cn', name: '物理教学资源库 · Issue 提醒' });
+    assert.deepEqual(mail.to, ['elwina_work@126.com', 'wljxjy2611@163.com']);
+    assert.equal(mail.subject, '[物理教学资源库] 今日有 2 条待处理 Issue（2026-12-05）');
+    assert.match(mail.html, /#31/);
+    assert.match(mail.html, /#32/);
+    assert.ok(!mail.html.includes('#34'));
+    assert.match(mail.html, /https:\/\/ciryanna\.github\.io\/Parmanna\/feedback\//);
+    assert.match(mail.text, /#31/);
+    assert.match(mail.text, /#32/);
+    assert.ok(!mail.text.includes('#34'));
   } finally {
     globalThis.fetch = origFetch;
   }

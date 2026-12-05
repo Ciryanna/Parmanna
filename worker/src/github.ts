@@ -16,6 +16,32 @@ function githubHeaders(env: Env, requireAuth = false): Record<string, string> {
   return headers;
 }
 
+export async function fetchOpenIssues(env: Env): Promise<GitHubIssue[]> {
+  const owner = env.GITHUB_OWNER;
+  const repo = env.GITHUB_REPO;
+  const all: GitHubIssue[] = [];
+
+  for (let page = 1; page <= 3; page++) {
+    const url = `${API_BASE}/repos/${owner}/${repo}/issues?state=open&per_page=100&sort=updated&direction=desc&page=${page}`;
+    const res = await fetch(url, {
+      headers: {
+        ...githubHeaders(env, false),
+        'Cache-Control': 'no-cache',
+      },
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      throw new Error(`GitHub open issues fetch failed: ${res.status}`);
+    }
+    const batch = (await res.json()) as GitHubIssue[];
+    for (const item of batch) {
+      if (!item.pull_request) all.push(item);
+    }
+    if (batch.length < 100) break;
+  }
+  return all;
+}
+
 export async function fetchAllFeedbackIssues(env: Env): Promise<GitHubIssue[]> {
   const owner = env.GITHUB_OWNER;
   const repo = env.GITHUB_REPO;
