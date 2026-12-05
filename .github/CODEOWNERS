@@ -5,6 +5,9 @@
 # 版权说明文档以及本文件自身）均必须由 @elwina 审批。
 * @elwina
 
-# 教研内容目录：内容审校团队（@Ciryanna/parmanna-content-reviewers）或 @elwina 审批即可合入。
-# 注：需在 Ciryanna 组织中创建 parmanna-content-reviewers 团队并授予本仓库 Write 权限。
-/content/ @elwina @Ciryanna/parmanna-content-reviewers
+# 教研内容目录不设 Code Owner（留空即覆盖上方 * 规则）：
+# 配合 Protect main 规则集中的“通用审批数 = 0 + 强制 Code Owner 审批”，
+# 拥有仓库 Write 权限的审校成员（@Ciryanna/parmanna-content-reviewers）
+# 在 CI check 通过后可直接合并自己发起的纯内容 PR，或审核合并外部贡献者的内容 PR；
+# 一旦 PR 改动任何 /content/ 以外的底层文件，仍必须由 @elwina 审批后才能合并。
+/content/
