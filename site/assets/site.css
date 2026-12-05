@@ -248,6 +248,8 @@ ol.qchain li:not(:last-child)::after { content: ""; position: absolute; left: 11
 .fig-frame.is-error img { opacity: 1; }
 .fig figcaption { font-size: 13.5px; margin-top: 6px; line-height: 1.7; }
 .fig figcaption b, .tbl caption b { font: 700 13px var(--hei); color: var(--accent-dark); margin-right: 8px; }
+.fig-unverified, a.fig-unverified { display: inline-block; margin-left: 8px; padding: 1px 6px; border: 1px solid var(--e-border); border-radius: 3px; font: 400 11.5px/1.5 var(--hei); color: var(--e-muted); text-decoration: none; vertical-align: 1px; transition: color .15s, border-color .15s; }
+a.fig-unverified:hover { color: var(--accent-dark); border-color: var(--accent-dark); text-decoration: none; }
 
 /* 表格：顶底粗线、表头浅底专色字、行间细线 */
 .tbl-wrap { overflow-x: auto; margin: 10px 0 16px; }
