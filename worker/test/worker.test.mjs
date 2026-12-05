@@ -3,13 +3,14 @@ import test from 'node:test';
 import { extractJsonObject, normalizeTriageOutput } from '../src/ai.ts';
 import worker, { filterFeedbackItems } from '../src/index.ts';
 import { buildDuplicateComment, buildIssueBody, decodeMeta, encodeMeta, parseIssueToItem } from '../src/metadata.ts';
+import { verifyTurnstile } from '../src/turnstile.ts';
 
 const baseEnv = {
   GITHUB_OWNER: 'Ciryanna',
   GITHUB_REPO: 'Parmanna',
   SITE_URL: 'https://ciryanna.github.io/Parmanna/',
   ALLOWED_ORIGINS: 'https://ciryanna.github.io,http://localhost:4321',
-  AI_MODEL: '@cf/google/gemma-4-26b-a4b-it',
+  AI_MODEL: '@cf/qwen/qwen3.8-27b',
   CACHE_TTL_SECONDS: '180',
   GITHUB_TOKEN: 'test-token',
 };
@@ -293,4 +294,48 @@ test('filterFeedbackItems filters by state, vol, lesson, kind, and keyword', () 
   const res = filterFeedbackItems(items, new URL('https://x.test/api/feedback?state=open&kind=fix&q=符号'));
   assert.equal(res.length, 1);
   assert.equal(res[0].number, 1);
+});
+
+test('verifyTurnstile validates token, action, and hostname when secret is set', async () => {
+  const origFetch = globalThis.fetch;
+  const opts = { expectedHostnames: new Set(['ciryanna.github.io', 'localhost']), expectedAction: 'feedback' };
+
+  const emptyRes = await verifyTurnstile('secret-key', '', null, opts);
+  assert.equal(emptyRes.ok, false);
+
+  try {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ success: true, hostname: 'evil.example', action: 'feedback' }), { status: 200 });
+    const badHost = await verifyTurnstile('secret-key', 'tok-1', '1.2.3.4', opts);
+    assert.equal(badHost.ok, false);
+
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ success: true, hostname: 'ciryanna.github.io', action: 'other' }), { status: 200 });
+    const badAction = await verifyTurnstile('secret-key', 'tok-2', '1.2.3.4', opts);
+    assert.equal(badAction.ok, false);
+
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ success: true, hostname: 'ciryanna.github.io', action: 'feedback' }), { status: 200 });
+    const good = await verifyTurnstile('secret-key', 'tok-3', '1.2.3.4', opts);
+    assert.equal(good.ok, true);
+
+    // Worker /me-too enforces expectedAction: 'me-too'
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('siteverify')) {
+        return new Response(JSON.stringify({ success: true, hostname: 'ciryanna.github.io', action: 'feedback' }), { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    };
+    const badMeToo = await worker.fetch(
+      new Request('https://api.example.com/api/feedback/18/me-too', {
+        method: 'POST',
+        headers: { Origin: 'https://ciryanna.github.io', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: 'tok-wrong-action' }),
+      }),
+      { ...baseEnv, TURNSTILE_SECRET_KEY: 'secret-key' },
+    );
+    assert.equal(badMeToo.status, 403);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

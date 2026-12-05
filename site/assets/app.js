@@ -726,6 +726,8 @@
   let annotatingEl = null;
   let tsWidgetId = null;
   let tsToken = '';
+  let tsListWidgetId = null;
+  let tsListToken = '';
 
   const getSpeechRec = () => (window.isSecureContext ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null);
   let voiceUnavailable = !getSpeechRec();
@@ -928,6 +930,10 @@
     listPane.addEventListener('click', async (ev) => {
       const meToo = ev.target.closest('[data-me-too]');
       if (meToo && FEEDBACK_API) {
+        if (TURNSTILE_KEY && !tsListToken) {
+          toast('请先完成下方人机验证后再附议');
+          return;
+        }
         const num = meToo.dataset.meToo;
         meToo.disabled = true;
         meToo.textContent = '提交中…';
@@ -935,7 +941,7 @@
           const r = await fetch(`${FEEDBACK_API}/api/feedback/${num}/me-too`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: '{}',
+            body: JSON.stringify({ turnstileToken: tsListToken || undefined }),
           });
           const data = await r.json().catch(() => ({}));
           if (r.ok && data.ok) {
@@ -950,6 +956,11 @@
           meToo.disabled = false;
           meToo.textContent = '+1 我也遇到了';
           toast('网络错误，请稍后重试');
+        } finally {
+          if (TURNSTILE_KEY && window.turnstile && tsListWidgetId != null) {
+            try { window.turnstile.reset(tsListWidgetId); } catch {}
+            tsListToken = '';
+          }
         }
         return;
       }
@@ -1147,9 +1158,11 @@
         tsToken = '';
         tsWidgetId = ts.render(tsBox, {
           sitekey: TURNSTILE_KEY,
+          action: 'feedback',
           theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
           callback: (tok) => { tsToken = tok; },
           'expired-callback': () => { tsToken = ''; },
+          'error-callback': () => { tsToken = ''; },
         });
       }
     } else {
@@ -1168,6 +1181,11 @@
 
     formPane.hidden = true;
     listPane.hidden = false;
+    if (tsListWidgetId != null && window.turnstile?.remove) {
+      try { window.turnstile.remove(tsListWidgetId); } catch {}
+    }
+    tsListWidgetId = null;
+    tsListToken = '';
     listPane.innerHTML = `<div class="fb-head">
       <span class="e-badge e-badge--warning">待处理勘误</span>
       <h3>${esc(blockTitle || '本块已有反馈')}</h3>
@@ -1181,6 +1199,7 @@
       <p>${esc(it.summary)}</p>
       <button class="e-btn e-btn--outline e-btn--sm" type="button" data-me-too="${it.number}">+1 我也遇到了</button>
     </div>`).join('')}</div>
+    <div class="fb-ts" data-fb-list-ts hidden></div>
     <div class="e-dialog__actions" style="margin-top:14px">
       <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-close>关闭</button>
       <button class="e-btn e-btn--sm" type="button" data-fb-new-anyway>反馈其他问题</button>
@@ -1191,6 +1210,24 @@
     document.documentElement.classList.add('is-fb-open');
     setAnnotating(targetEl);
     revealTargetInView(targetEl);
+
+    const listTsBox = $('[data-fb-list-ts]', listPane);
+    if (FEEDBACK_API && TURNSTILE_KEY && listTsBox) {
+      listTsBox.hidden = false;
+      loadTurnstile().then((ts) => {
+        if (!ts || !listTsBox.isConnected) return;
+        listTsBox.innerHTML = '';
+        tsListToken = '';
+        tsListWidgetId = ts.render(listTsBox, {
+          sitekey: TURNSTILE_KEY,
+          action: 'me-too',
+          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          callback: (tok) => { tsListToken = tok; },
+          'expired-callback': () => { tsListToken = ''; },
+          'error-callback': () => { tsListToken = ''; },
+        });
+      });
+    }
   }
 
   let lessonOpenMap = new Map();
