@@ -200,7 +200,7 @@ L.forEach(({ vol, chap, lesson: l }, idx) => {
       <a class="e-btn e-btn--ghost e-btn--sm" href="${viewUrl(l.dir)}" target="_blank" rel="noopener">${icon('file')}在 GitHub 上看源文件</a>
     </div>
   </aside>`;
-  const body = `<div class="wrap">
+  const body = `<div class="wrap wrap--lesson">
   <div class="lesson">
     ${toc}
     <div class="lesson-main">
@@ -263,7 +263,7 @@ write('data/kids.json', JSON.stringify(kids));
       <td><div class="t"><a href="../${lessonPath(l)}#${b.id}">${e(b.title)}</a></div><div class="where">${e(desc)}${b.text.length > 80 ? '…' : ''}</div></td>
       <td><span class="e-badge">${e(type)}</span></td>
       <td><a href="../${lessonPath(l)}">${l.number} ${e(l.title)}</a><div class="where">${e(vol.name)}${b.meta.环节 ? ' · ' + e(b.meta.环节.text) : ''}${b.meta.对标 ? ' · ' + e(b.meta.对标.text) : ''}</div></td>
-      <td><div class="res-ops">${link?.url ? `<a class="e-btn e-btn--outline e-btn--sm" href="${e(link.url)}" target="_blank" rel="noopener">${icon('external')}${kind === 'search' ? '检索' : '直达'}</a>` : `<span class="muted">${b.meta.获取 ? e(b.meta.获取.text) : '—'}</span>`}<button class="e-btn e-btn--ghost e-btn--sm res-fb" type="button" data-fb-fix="${b.id}" title="反馈这条素材链接失效或信息有误">${icon('flag')}<span class="sr-only">报错</span></button></div></td>
+      <td><div class="res-ops">${link?.url ? `<a class="e-btn e-btn--outline e-btn--sm" href="${e(link.url)}" target="_blank" rel="noopener">${icon('external')}${kind === 'search' ? '检索' : '直达'}</a>` : `<span class="muted">${b.meta.获取 ? e(b.meta.获取.text) : '—'}</span>`}<button class="e-btn e-btn--ghost e-btn--sm res-fb" type="button" data-fb-fix="${b.id}" title="反馈这条素材链接失效或信息有误">改错</button></div></td>
     </tr>`);
   }
   const typeChips = [...types].sort((a, b) => b[1] - a[1]);
