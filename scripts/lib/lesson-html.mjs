@@ -9,23 +9,23 @@ const linkLabel = (url, label) => (!label || /^https?:\/\//.test(label) ? url.re
 // 单独拿出来（资源篮）的 HTML 里不要选用与反馈控件
 const noPick = (h) => h
   .replace(/<span[^>]*class="item-pills[^"]*"[^>]*>[\s\S]*?<\/span>/g, '')
-  .replace(/<button[^>]*class="(?:pick-(?:pill|group)|fb-(?:pill|add))[^"]*"[^>]*>[\s\S]*?<\/button>/g, '')
+  .replace(/(?:\s*·\s*)?<button[^>]*class="(?:pick-(?:pill|group)|fb-(?:pill|add|inline-link))[^"]*"[^>]*>[\s\S]*?<\/button>/g, '')
   .replace(/<div class="group-head">[\s\S]*?<\/div>/g, '');
 const injectPick = (row, pill) => row.replace(/<\/td>\s*$/, `${pill}</td>`);
 
-export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
+export function renderLessonHtml(lesson, columns, { icon }) {
   const meta = Object.fromEntries(columns.map((c) => [c.编号, c]));
   const R = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 }, baseDir: lesson.dir });
   const singles = [];
   const toc = [];
   const out = [];
 
-  // 叶子选用按钮 + 纠错批注按钮（大块或小块）；有小块的大块用内嵌在标题条里的全选按钮
+  // 叶子选用按钮 + 改错按钮（大块或小块）；有小块的大块用栏外右侧的全选按钮；栏目旁放增补按钮
   const pickPill = (b, name) => `<button type="button" class="pick-pill" data-pick-btn="${b.id}"${b.parent ? ` data-parent="${b.parent}"` : ''} aria-pressed="false" aria-label="选用「${e(name)}」"><span class="pick-ic" aria-hidden="true"></span><span class="pick-txt">选用</span></button>`;
-  const fbPill = (b, name) => `<button type="button" class="fb-pill no-print" data-fb-fix="${b.id}" title="批注这一块的错误或问题" aria-label="对「${e(name)}」批注纠错">${icon('flag')}</button>`;
+  const fbPill = (b, name) => `<button type="button" class="fb-pill no-print" data-fb-fix="${b.id}" title="反馈这一块的错误或问题" aria-label="对「${e(name)}」改错">改错</button>`;
   const itemPills = (b, name) => `<span class="item-pills no-print">${pickPill(b, name)}${fbPill(b, name)}</span>`;
   const pickGroup = (b, labelText = '全选', extraCls = '') => `<button type="button" class="pick-group${extraCls ? ' ' + extraCls : ''}" data-pick-group="${b.id}" aria-pressed="false" title="全选或取消整个「${e(b.title || '')}」"><span class="pick-ic" aria-hidden="true"></span><span class="pick-txt">${labelText}</span></button>`;
-  const edit = (col) => `<a class="edit" href="${editUrl(col.file)}" target="_blank" rel="noopener" title="在 GitHub 上改这一栏">${icon('pencil')}<span>改</span></a><button type="button" class="edit fb-add no-print" data-fb-add="${col.id}" title="向「${e(col.name)}」提增补建议">${icon('plus')}<span>增补</span></button>`;
+  const colAdd = (col) => `<button type="button" class="fb-add no-print" data-fb-add="${col.id}" title="向「${e(col.name)}」提增补建议">${icon('plus')}<span>增补</span></button>`;
 
   let major = 0, last = null, sub = 0;
   const titles = [...new Set(columns.map((c) => c.大标题))];
@@ -38,11 +38,11 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
     if (m.大标题 !== last) {
       last = m.大标题; sub = 0;
       major = titles.filter((t) => present.has(t)).indexOf(m.大标题) + 1;
-      head = `<h2 class="major"><span class="bar"></span><span><b>${cnum[major]}、</b>${e(m.大标题)}</span><span class="rule"></span>${shared ? '' : edit(col)}</h2>`;
+      head = `<h2 class="major"><span class="bar"></span><span><b>${cnum[major]}、</b>${e(m.大标题)}</span><span class="rule"></span>${shared ? '' : colAdd(col)}</h2>`;
       toc.push({ id: col.id, num: cnum[major], title: m.大标题 });
     }
-    const minor = (text, extra = '') => `<h3 class="minor"><b>${major}.${++sub}</b>${text}${extra}</h3>`;
-    if (shared) head += minor(e(col.name), edit(col));
+    const minor = (text, extra = '') => `<h3 class="minor"><b>${major}.${++sub}</b><span>${text}</span>${extra}</h3>`;
+    if (shared) head += minor(e(col.name), colAdd(col));
 
     const B = col.blocks;
     const name = (b) => b.title || col.name;
@@ -60,7 +60,7 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
     const generic = (b) => wrap(b, label(b) + R.blocks(b.nodes));
     // 表格类栏目：每块是表里的一组行（不再单独加“选用”空列）
     const tableOf = (cls, heads, rows) => `<div class="tbl-wrap"><table class="tbl ${cls}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${rows.map((r) => {
-      const cleanGroup = `<tbody class="blk">${r.rows.map((cells) => `<tr>${cells}</tr>`).join('')}</tbody>`;
+      const cleanGroup = noPick(`<tbody class="blk">${r.rows.map((cells) => `<tr>${cells}</tr>`).join('')}</tbody>`);
       singles.push({ b: r.b, col: col.id, html: `<div class="tbl-wrap"><table class="tbl ${cls}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${cleanGroup}</table></div>` });
       const pill = itemPills(r.b, name(r.b));
       return `<tbody class="blk" id="${r.b.id}" data-item="${r.b.id}" data-title="${e(name(r.b))}">${r.rows.map((cells, i) => `<tr>${i === 0 ? injectPick(cells, pill) : cells}</tr>`).join('')}</tbody>`;
@@ -145,7 +145,7 @@ export function renderLessonHtml(lesson, columns, { editUrl, icon }) {
           const parts = [];
           if (link?.url) {
             parts.push(`<a href="${e(link.url)}" target="_blank" rel="noopener" data-url="${e(link.url)}">${e(linkLabel(link.url, link.label))}</a>`);
-            parts.push(link.kind === 'search' ? `<span class="kind">检索页 · <a href="${editUrl(col.file)}" target="_blank" rel="noopener" class="no-print">补直达链接</a></span>` : '<span class="kind kind--direct">直达</span>');
+            parts.push(link.kind === 'search' ? `<span class="kind">检索页 · <button type="button" class="fb-inline-link no-print" data-fb-add="sucai" data-fb-ref="${e(b.title || '')}">补直达链接</button></span>` : '<span class="kind kind--direct">直达</span>');
           }
           if (b.meta.获取 && !(link?.url && b.meta.获取.text.includes(linkLabel(link.url, link.label)))) parts.push(v('获取'));
           for (const k of ['来源', '许可']) if (b.meta[k]) parts.push(`<span class="kind">${k}：${v(k)}</span>`);

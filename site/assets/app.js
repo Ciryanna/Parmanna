@@ -193,7 +193,7 @@
     if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key === 's' || ev.key === 'S')) {
       ev.preventDefault();
       setSelecting(!selecting);
-    } else if (ev.key === 'Escape' && selecting) {
+    } else if (ev.key === 'Escape' && selecting && !document.documentElement.classList.contains('is-fb-open')) {
       ev.preventDefault();
       setSelecting(false);
     }
@@ -214,77 +214,182 @@
 
   if ($('.lesson')) { try { if (sessionStorage.getItem(SELECT_KEY) === '1') setSelecting(true, true); } catch {} }
 
-  // ── 桌面端悬浮锁定：鼠标往右斜滑去点“选用”胶囊时，不因轻微下移或穿过间隙而丢焦点 ──
+  // ── 桌面端悬浮锁定：rAF 合并指针事件、缓存几何，并在鼠标移到右侧闲置时自动淡出 ──
   if ($('.lesson') && matchMedia('(hover: hover)').matches) {
     document.documentElement.classList.add('has-hover-js');
-    let hot = null, lastX = 0, lastY = 0, lockUntil = 0, clearT = null;
-    const setHot = (el) => {
-      if (hot === el) return;
-      hot?.classList.remove('is-hot');
-      hot = el;
-      hot?.classList.add('is-hot');
-    };
+    const paperEl = $('.lesson article.paper');
+    let hot = null, hotGrp = null, hotCol = null;
+    let hotPillEl = null, hotPillRect = null, paperRect = null;
+    let lastX = 0, lastY = 0, lockUntil = 0, clearT = null;
+    let rafId = 0, pendingEv = null;
+
     const pillOf = (el) => el && ($(`[data-pick-btn="${el.dataset.item}"]`, el)?.closest('.item-pills') || $(`[data-pick-btn="${el.dataset.item}"]`, el));
+    const setFocus = (item, grp, col) => {
+      if (hot !== item) {
+        hot?.classList.remove('is-hot');
+        hot = item || null;
+        hot?.classList.add('is-hot');
+        hotPillEl = pillOf(hot);
+        hotPillRect = null;
+      }
+      if (hotGrp !== grp) {
+        hotGrp?.classList.remove('is-hot');
+        hotGrp = grp || null;
+        hotGrp?.classList.add('is-hot');
+      }
+      if (hotCol !== col) {
+        hotCol?.classList.remove('is-hot');
+        hotCol = col || null;
+        hotCol?.classList.add('is-hot');
+      }
+    };
+    const clearAllHot = () => {
+      clearTimeout(clearT); clearT = null;
+      lockUntil = 0;
+      setFocus(null, null, null);
+    };
+    const scheduleClear = (ms) => {
+      clearTimeout(clearT);
+      clearT = setTimeout(clearAllHot, ms);
+    };
+    const getPaperRect = () => {
+      if (!paperRect && paperEl) paperRect = paperEl.getBoundingClientRect();
+      return paperRect;
+    };
+
+    window.addEventListener('scroll', () => {
+      if (paperRect && lastX > paperRect.right - 20) clearAllHot();
+      hotPillRect = null;
+      paperRect = null;
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      hotPillRect = null;
+      paperRect = null;
+    }, { passive: true });
+
     const distTo = (r, x, y) => {
       const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
       const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
       return Math.hypot(dx, dy);
     };
-    document.addEventListener('pointermove', (ev) => {
-      if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
-      const x = ev.clientX, y = ev.clientY, now = performance.now();
+
+    const processMove = () => {
+      rafId = 0;
+      const ev = pendingEv;
+      if (!ev) return;
+      pendingEv = null;
+      const { x, y, target } = ev;
+      const now = performance.now();
       const dx = x - lastX, dy = y - lastY;
-      const onPill = ev.target.closest?.('.item-pills, .pick-pill');
-      const onPillItem = onPill?.closest?.('[data-item]');
-      const hit = ev.target.closest?.('.book [data-item]') || null;
-      if (hot && onPill && onPillItem === hot) {
-        clearTimeout(clearT); clearT = null;
-        lockUntil = now + 450;
+
+      if (target?.closest?.('.fb-drawer')) {
+        scheduleClear(200);
         lastX = x; lastY = y;
         return;
       }
+
+      const pr = getPaperRect();
+      const inRightMargin = !!(pr && x > pr.right - 20);
+      const farRight = !!(pr && x > pr.right + 140);
+      const onRailCtrl = target?.closest?.('.item-pills, .pick-pill, .fb-pill, .fb-add, .pick-group');
+      const onPillItem = onRailCtrl?.closest?.('[data-item]');
+      const hit = target?.closest?.('.book [data-item]') || null;
+      const hitGrp = target?.closest?.('.blk--subs') || null;
+      const hitCol = target?.closest?.('.col') || null;
+
+      if (farRight) {
+        if (hot || hotGrp || hotCol) scheduleClear(400);
+        lastX = x; lastY = y;
+        return;
+      }
+
+      if (onRailCtrl) {
+        if (onPillItem && hot && onPillItem === hot) lockUntil = now + 450;
+        else if (!hot && (hit || hitGrp || hitCol)) setFocus(hit, hitGrp, hitCol);
+        else if (target?.closest?.('.fb-add, .pick-group')) setFocus(hot, hitGrp || hotGrp, hitCol || hotCol);
+        scheduleClear(2200);
+        lastX = x; lastY = y;
+        return;
+      }
+
       if (hot && hit !== hot) {
-        const r = pillOf(hot)?.getBoundingClientRect();
+        if (!hotPillRect && hotPillEl) hotPillRect = hotPillEl.getBoundingClientRect();
+        const r = hotPillRect;
         if (r && r.width) {
           const dPrev = distTo(r, lastX, lastY);
           const dNow = distTo(r, x, y);
-          const movingRight = dx > 1 && dx >= Math.abs(dy) * 0.4 && x >= r.left - 280 && x <= r.right + 20;
-          const approaching = dNow < dPrev - 0.5 && dNow < 260;
+          const movingRight = dx > 1 && dx >= Math.abs(dy) * 0.4 && x >= r.left - 320 && x <= r.right + 28;
+          const approaching = dNow < dPrev - 0.5 && dNow < 300;
           if (movingRight || approaching) {
-            clearTimeout(clearT); clearT = null;
-            lockUntil = now + 420;
+            lockUntil = now + 450;
+            scheduleClear(1800);
             lastX = x; lastY = y;
             return;
           }
-          if (now < lockUntil && dNow < 150 && dNow <= dPrev + 4) {
+          if (now < lockUntil && dNow < 190 && dNow <= dPrev + 4) {
+            scheduleClear(1800);
             lastX = x; lastY = y;
             return;
           }
         }
       }
-      clearTimeout(clearT); clearT = null;
-      if (hit) {
-        if (hit !== hot) { setHot(hit); lockUntil = 0; }
-      } else if (hot) {
-        clearT = setTimeout(() => setHot(null), 220);
+
+      if (inRightMargin) {
+        if (hit || hitGrp || hitCol) setFocus(hit || hot, hitGrp || hotGrp, hitCol || hotCol);
+        if (hot || hotGrp || hotCol) scheduleClear(1800);
+        lastX = x; lastY = y;
+        return;
+      }
+
+      if (hit || hitGrp || hitCol) {
+        clearTimeout(clearT); clearT = null;
+        const prevHot = hot;
+        setFocus(hit, hitGrp, hitCol);
+        if (hit !== prevHot) lockUntil = 0;
+      } else if (hot || hotGrp || hotCol) {
+        scheduleClear(300);
       }
       lastX = x; lastY = y;
+    };
+
+    document.addEventListener('pointermove', (ev) => {
+      if (ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+      pendingEv = { x: ev.clientX, y: ev.clientY, target: ev.target };
+      if (!rafId) rafId = requestAnimationFrame(processMove);
     }, { passive: true });
-    document.addEventListener('pointerleave', () => { clearTimeout(clearT); clearT = null; setHot(null); });
+    document.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest?.('.book [data-item], .item-pills, .pick-pill, .fb-pill, .fb-add, .pick-group, .fb-drawer')) return;
+      clearAllHot();
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      pendingEv = null;
+      clearAllHot();
+    });
   }
 
-  // ── 节页：栏目目录跟着滚动高亮 ──
+  // ── 节页：栏目目录跟着滚动高亮（预缓存栏目映射，避免滚动回调频繁查 DOM） ──
   const spies = $$('[data-spy]');
   if (spies.length && 'IntersectionObserver' in window) {
+    const cols = $$('.col');
+    const spyIds = new Set(spies.map((a) => a.dataset.spy));
+    const colToSpy = new Map();
+    let curSpy = null;
+    for (const s of cols) {
+      if (spyIds.has(s.id)) curSpy = s.id;
+      if (curSpy) colToSpy.set(s, curSpy);
+    }
+    let activeSpy = null;
     const io = new IntersectionObserver((ents) => {
       for (const en of ents) if (en.isIntersecting) {
-        // 同一个大标题下的几个栏目共用一个目录项
-        let hit = null;
-        for (const s of $$('.col')) { if (spies.some((a) => a.dataset.spy === s.id)) hit = s.id; if (s === en.target) break; }
-        spies.forEach((a) => a.setAttribute('aria-current', String(a.dataset.spy === hit)));
+        const hit = colToSpy.get(en.target) || null;
+        if (hit && hit !== activeSpy) {
+          activeSpy = hit;
+          spies.forEach((a) => a.setAttribute('aria-current', String(a.dataset.spy === hit)));
+        }
       }
     }, { rootMargin: '-80px 0px -70% 0px' });
-    $$('.col').forEach((s) => io.observe(s));
+    cols.forEach((s) => io.observe(s));
   }
 
   // ── 素材库筛选 ──
@@ -576,7 +681,7 @@
       col: colId,
       colName: colEl?.dataset.colName || colMeta?.[1] || '',
       block: kind === 'fix' ? (btn?.dataset?.fbFix || itemEl?.dataset.item || '') : '',
-      blockTitle: kind === 'fix' ? (itemEl?.dataset.title || '') : '',
+      blockTitle: kind === 'fix' ? (itemEl?.dataset.title || '') : (btn?.dataset?.fbRef || ''),
       file: colEl?.dataset.colFile || '',
       excerpt: kind === 'fix' ? extractExcerpt(itemEl) : '',
     };
@@ -615,66 +720,248 @@
     return turnstilePromise;
   }
 
-  let fbDialog = null;
+  let fbDrawer = null;
   let fbCtx = null;
+  let fbListCtx = null;
+  let annotatingEl = null;
   let tsWidgetId = null;
   let tsToken = '';
 
-  function ensureFbDialog() {
-    if (fbDialog) return fbDialog;
-    const d = document.createElement('dialog');
-    d.className = 'e-dialog fb-dialog';
-    d.innerHTML = `<form method="dialog" class="fb-form" novalidate>
-      <div class="fb-head">
-        <span class="e-badge" data-fb-badge>批注纠错</span>
-        <h3 data-fb-heading>批注这一块的错误</h3>
-        <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-fb-close aria-label="关闭">✕</button>
-      </div>
-      <div class="fb-loc" data-fb-loc></div>
-      <blockquote class="fb-excerpt" data-fb-excerpt hidden></blockquote>
-      <div class="fb-scope" data-fb-scope hidden>
-        <label class="e-field"><span class="e-label">哪一册</span>
-          <select class="e-select" name="vol">${['<option value="">全书 / 不确定</option>', ...FB_VOLUMES.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`)].join('')}</select>
+  const getSpeechRec = () => (window.isSecureContext ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null);
+  let voiceUnavailable = !getSpeechRec();
+  let speechRec = null;
+  let speechActive = false;
+
+  function syncVoiceBtn(d = fbDrawer) {
+    if (!d) return;
+    const btn = $('[data-fb-mic]', d);
+    const txt = $('[data-fb-mic-txt]', d);
+    if (!btn) return;
+    btn.hidden = voiceUnavailable || !getSpeechRec();
+    btn.setAttribute('aria-pressed', String(speechActive));
+    btn.title = speechActive ? '点击停止语音输入' : '点击开始语音输入';
+    if (txt) txt.textContent = speechActive ? '正在听… 停止' : '语音输入';
+  }
+
+  function stopVoice(abort = false) {
+    const rec = speechRec;
+    speechRec = null;
+    speechActive = false;
+    if (rec) {
+      try { abort ? rec.abort() : rec.stop(); } catch {}
+    }
+    syncVoiceBtn();
+  }
+
+  function setAnnotating(el) {
+    if (annotatingEl === el) return;
+    annotatingEl?.classList.remove('is-annotating');
+    annotatingEl = el || null;
+    annotatingEl?.classList.add('is-annotating');
+  }
+
+  function closeFeedbackDrawer() {
+    if (!fbDrawer || fbDrawer.hidden) return;
+    stopVoice(false);
+    fbDrawer.hidden = true;
+    document.documentElement.classList.remove('is-fb-open');
+    setAnnotating(null);
+  }
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !ev.isComposing && fbDrawer && !fbDrawer.hidden) {
+      ev.preventDefault();
+      closeFeedbackDrawer();
+    }
+  });
+
+  function ensureFbDrawer() {
+    if (fbDrawer) return fbDrawer;
+    const d = document.createElement('aside');
+    d.className = 'fb-drawer no-print';
+    d.setAttribute('aria-label', '批注反馈');
+    d.hidden = true;
+    d.innerHTML = `<div data-fb-pane="form">
+      <form class="fb-form" novalidate>
+        <div class="fb-head">
+          <span class="e-badge" data-fb-badge>批注纠错</span>
+          <h3 data-fb-heading>批注这一块的错误</h3>
+          <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-fb-close aria-label="关闭">✕</button>
+        </div>
+        <div class="fb-loc" data-fb-loc></div>
+        <blockquote class="fb-excerpt" data-fb-excerpt hidden></blockquote>
+        <div class="fb-scope" data-fb-scope hidden>
+          <label class="e-field"><span class="e-label">哪一册</span>
+            <select class="e-select" name="vol">${['<option value="">全书 / 不确定</option>', ...FB_VOLUMES.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`)].join('')}</select>
+          </label>
+          <label class="e-field"><span class="e-label">哪一节 <span class="fb-opt">选填</span></span>
+            <input class="e-input" name="lessonInput" type="text" maxlength="60" placeholder="例如 2.4 自由落体运动">
+          </label>
+        </div>
+        <label class="e-field" data-fb-col-wrap hidden>
+          <span class="e-label">建议归入哪个栏目</span>
+          <select class="e-select" name="col">${FB_COLUMNS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select>
         </label>
-        <label class="e-field"><span class="e-label">哪一节 <span class="fb-opt">选填</span></span>
-          <input class="e-input" name="lessonInput" type="text" maxlength="60" placeholder="例如 2.4 自由落体运动">
+        <div class="e-field">
+          <div class="fb-label-row">
+            <label class="e-label" for="fb-content" data-fb-prompt>错在哪里</label>
+            <button type="button" class="fb-mic" data-fb-mic hidden aria-pressed="false" title="点击开始语音输入">
+              <span class="fb-mic-dot" aria-hidden="true"></span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>
+              <span data-fb-mic-txt>语音输入</span>
+            </button>
+          </div>
+          <textarea id="fb-content" class="e-textarea" name="content" rows="4" maxlength="1500" required placeholder="一两句话说明错在哪里即可，不需要自己改原文。"></textarea>
+          <span class="e-hint" data-fb-hint>不用改源码，提交后系统会自动去重并通知维护者。</span>
+        </div>
+        <label class="e-field" data-fb-link-wrap hidden>
+          <span class="e-label">参考链接 <span class="fb-opt">选填</span></span>
+          <input class="e-input" name="link" type="url" maxlength="500" placeholder="选填，如 https://www.bilibili.com/video/BV…">
         </label>
-      </div>
-      <label class="e-field" data-fb-col-wrap hidden>
-        <span class="e-label">建议归入哪个栏目</span>
-        <select class="e-select" name="col">${FB_COLUMNS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select>
-      </label>
-      <label class="e-field">
-        <span class="e-label" data-fb-prompt>错在哪里</span>
-        <textarea class="e-textarea" name="content" rows="4" maxlength="1500" required placeholder="一两句话说明错在哪里即可，不需要自己改原文。"></textarea>
-        <span class="e-hint" data-fb-hint>不用改源码，提交后系统会自动去重并通知维护者。</span>
-      </label>
-      <label class="e-field" data-fb-link-wrap hidden>
-        <span class="e-label">参考链接 <span class="fb-opt">选填</span></span>
-        <input class="e-input" name="link" type="url" maxlength="500" placeholder="选填，如 https://www.bilibili.com/video/BV…">
-      </label>
-      <label class="e-field">
-        <span class="e-label">称呼或学校 <span class="fb-opt fb-opt--em">选填</span></span>
-        <input class="e-input" name="author" type="text" maxlength="40" placeholder="选填，不填则匿名提交（例如：南京某中学王老师）">
-      </label>
-      <input type="text" name="website" tabindex="-1" autocomplete="off" class="fb-hp" aria-hidden="true">
-      <div class="fb-ts" data-fb-ts hidden></div>
-      <div class="e-alert" data-fb-status hidden></div>
-      <div class="e-dialog__actions">
-        <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-close>取消</button>
-        <button class="e-btn e-btn--sm" type="submit" data-fb-submit>提交反馈</button>
-      </div>
-    </form>`;
+        <label class="e-field">
+          <span class="e-label">称呼或学校 <span class="fb-opt fb-opt--em">选填</span></span>
+          <input class="e-input" name="author" type="text" maxlength="40" placeholder="选填，不填则匿名提交（例如：南京某中学王老师）">
+        </label>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" class="fb-hp" aria-hidden="true">
+        <div class="fb-ts" data-fb-ts hidden></div>
+        <div class="e-alert" data-fb-status hidden></div>
+        <div class="e-dialog__actions">
+          <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-close>取消</button>
+          <button class="e-btn e-btn--sm" type="submit" data-fb-submit>提交反馈</button>
+        </div>
+      </form>
+    </div>
+    <div data-fb-pane="list" hidden></div>`;
     document.body.append(d);
 
-    d.addEventListener('click', (ev) => {
-      if (ev.target === d || ev.target.closest('[data-fb-close]')) d.close();
+    const form = $('form', d);
+    let voiceCommitted = '';
+    let voiceInterim = '';
+
+    form.content.addEventListener('input', () => {
+      if (speechActive) {
+        voiceCommitted = form.content.value;
+        voiceInterim = '';
+      }
     });
 
-    const form = $('form', d);
+    $('[data-fb-mic]', d).addEventListener('click', () => {
+      if (speechActive) {
+        stopVoice(false);
+        return;
+      }
+      const Rec = getSpeechRec();
+      if (voiceUnavailable || !Rec) {
+        voiceUnavailable = true;
+        syncVoiceBtn(d);
+        return;
+      }
+      const rec = new Rec();
+      rec.lang = 'zh-CN';
+      rec.continuous = true;
+      rec.interimResults = true;
+      voiceCommitted = form.content.value;
+      voiceInterim = '';
+
+      rec.onresult = (ev) => {
+        if (speechRec !== rec) return;
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const txt = ev.results[i][0]?.transcript || '';
+          if (ev.results[i].isFinal) {
+            voiceCommitted = (voiceCommitted + txt).slice(0, 1500);
+          } else {
+            interim += txt;
+          }
+        }
+        voiceInterim = interim;
+        form.content.value = (voiceCommitted + voiceInterim).slice(0, 1500);
+      };
+
+      rec.onerror = (ev) => {
+        if (speechRec !== rec) return;
+        const err = ev?.error || '';
+        if (err === 'network' || err === 'service-not-allowed') {
+          voiceUnavailable = true;
+          form.content.value = voiceCommitted.slice(0, 1500);
+          stopVoice(true);
+        } else if (err === 'not-allowed' || err === 'audio-capture') {
+          stopVoice(true);
+          toast(err === 'not-allowed' ? '未开启麦克风权限' : '未检测到可用麦克风');
+        } else {
+          stopVoice(false);
+        }
+      };
+
+      rec.onend = () => {
+        if (speechRec !== rec) return;
+        if (voiceInterim) {
+          voiceCommitted = (voiceCommitted + voiceInterim).slice(0, 1500);
+          form.content.value = voiceCommitted;
+          voiceInterim = '';
+        }
+        speechRec = null;
+        speechActive = false;
+        syncVoiceBtn(d);
+      };
+
+      try {
+        speechRec = rec;
+        speechActive = true;
+        syncVoiceBtn(d);
+        rec.start();
+      } catch {
+        speechRec = null;
+        speechActive = false;
+        voiceUnavailable = true;
+        syncVoiceBtn(d);
+      }
+    });
+
+    d.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-fb-close]')) {
+        closeFeedbackDrawer();
+      }
+    });
+
+    const listPane = $('[data-fb-pane="list"]', d);
+    listPane.addEventListener('click', async (ev) => {
+      const meToo = ev.target.closest('[data-me-too]');
+      if (meToo && FEEDBACK_API) {
+        const num = meToo.dataset.meToo;
+        meToo.disabled = true;
+        meToo.textContent = '提交中…';
+        try {
+          const r = await fetch(`${FEEDBACK_API}/api/feedback/${num}/me-too`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          });
+          const data = await r.json().catch(() => ({}));
+          if (r.ok && data.ok) {
+            meToo.textContent = '已附议 +1';
+            toast(`已为 #${num} 附议 +1`);
+          } else {
+            meToo.disabled = false;
+            meToo.textContent = '+1 我也遇到了';
+            toast(data.message || '附议失败');
+          }
+        } catch {
+          meToo.disabled = false;
+          meToo.textContent = '+1 我也遇到了';
+          toast('网络错误，请稍后重试');
+        }
+        return;
+      }
+      if (ev.target.closest('[data-fb-new-anyway]') && fbListCtx) {
+        openFeedbackDrawer(fbListCtx.ctx, fbListCtx.triggerEl);
+      }
+    });
+
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!fbCtx) return;
+      stopVoice(false);
 
       const content = form.content.value.trim();
       const link = form.link.value.trim();
@@ -699,7 +986,7 @@
           { content, link, author, lessonInput: form.lessonInput?.value?.trim(), colName: selectedColName },
         );
         window.open(ghUrl, '_blank', 'noopener');
-        d.close();
+        closeFeedbackDrawer();
         return;
       }
 
@@ -769,15 +1056,33 @@
       }
     });
 
-    fbDialog = d;
+    fbDrawer = d;
     return d;
   }
 
-  async function openFeedbackDialog(ctx) {
+  function revealTargetInView(targetEl) {
+    if (!targetEl) return;
+    requestAnimationFrame(() => {
+      const r = targetEl.getBoundingClientRect();
+      if (r.top < 64 || r.bottom > window.innerHeight - 20) {
+        targetEl.scrollIntoView({ block: 'center', behavior: 'auto' });
+      }
+    });
+  }
+
+  async function openFeedbackDrawer(ctx, triggerEl) {
     fbCtx = ctx;
-    const d = ensureFbDialog();
+    const d = ensureFbDrawer();
+    stopVoice(false);
+    syncVoiceBtn(d);
+    const formPane = $('[data-fb-pane="form"]', d);
+    const listPane = $('[data-fb-pane="list"]', d);
     const form = $('form', d);
     const isFix = ctx.kind === 'fix';
+    const targetEl = triggerEl?.closest?.('[data-item]') || triggerEl?.closest?.('[data-col-id]') || null;
+
+    formPane.hidden = false;
+    listPane.hidden = true;
 
     $('[data-fb-badge]', d).textContent = isFix ? '批注纠错' : '内容增补';
     $('[data-fb-badge]', d).className = `e-badge ${isFix ? 'e-badge--warning' : 'e-badge--accent'}`;
@@ -826,7 +1131,12 @@
     form.link.value = '';
     form.website.value = '';
 
-    d.showModal();
+    d.hidden = false;
+    d.scrollTop = 0;
+    document.documentElement.classList.add('is-fb-open');
+    setAnnotating(targetEl);
+    revealTargetInView(targetEl);
+    form.content.focus({ preventScroll: true });
 
     const tsBox = $('[data-fb-ts]', d);
     if (FEEDBACK_API && TURNSTILE_KEY) {
@@ -848,21 +1158,20 @@
     }
   }
 
-  let listDialog = null;
-  function openBlockIssuesDialog(blockTitle, items, ctxForNew) {
-    if (!listDialog) {
-      const d = document.createElement('dialog');
-      d.className = 'e-dialog fb-dialog';
-      d.addEventListener('click', (ev) => {
-        if (ev.target === d || ev.target.closest('[data-fb-list-close]')) d.close();
-      });
-      document.body.append(d);
-      listDialog = d;
-    }
-    listDialog.innerHTML = `<div class="fb-head">
+  function openBlockIssuesDrawer(blockTitle, items, ctxForNew, triggerEl) {
+    const d = ensureFbDrawer();
+    stopVoice(false);
+    const formPane = $('[data-fb-pane="form"]', d);
+    const listPane = $('[data-fb-pane="list"]', d);
+    const targetEl = triggerEl?.closest?.('[data-item]') || null;
+    fbListCtx = { ctx: ctxForNew, triggerEl };
+
+    formPane.hidden = true;
+    listPane.hidden = false;
+    listPane.innerHTML = `<div class="fb-head">
       <span class="e-badge e-badge--warning">待处理勘误</span>
       <h3>${esc(blockTitle || '本块已有反馈')}</h3>
-      <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-fb-list-close aria-label="关闭">✕</button>
+      <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-fb-close aria-label="关闭">✕</button>
     </div>
     <div class="fb-mini-list">${items.map((it) => `<div class="fb-mini-item">
       <div class="fb-mini-top">
@@ -873,44 +1182,15 @@
       <button class="e-btn e-btn--outline e-btn--sm" type="button" data-me-too="${it.number}">+1 我也遇到了</button>
     </div>`).join('')}</div>
     <div class="e-dialog__actions" style="margin-top:14px">
-      <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-list-close>关闭</button>
+      <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-fb-close>关闭</button>
       <button class="e-btn e-btn--sm" type="button" data-fb-new-anyway>反馈其他问题</button>
     </div>`;
 
-    listDialog.onclick = async (ev) => {
-      const meToo = ev.target.closest('[data-me-too]');
-      if (meToo && FEEDBACK_API) {
-        const num = meToo.dataset.meToo;
-        meToo.disabled = true;
-        meToo.textContent = '提交中…';
-        try {
-          const r = await fetch(`${FEEDBACK_API}/api/feedback/${num}/me-too`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: '{}',
-          });
-          const data = await r.json().catch(() => ({}));
-          if (r.ok && data.ok) {
-            meToo.textContent = '已附议 +1';
-            toast(`已为 #${num} 附议 +1`);
-          } else {
-            meToo.disabled = false;
-            meToo.textContent = '+1 我也遇到了';
-            toast(data.message || '附议失败');
-          }
-        } catch {
-          meToo.disabled = false;
-          meToo.textContent = '+1 我也遇到了';
-          toast('网络错误，请稍后重试');
-        }
-        return;
-      }
-      if (ev.target.closest('[data-fb-new-anyway]')) {
-        listDialog.close();
-        openFeedbackDialog(ctxForNew);
-      }
-    };
-    listDialog.showModal();
+    d.hidden = false;
+    d.scrollTop = 0;
+    document.documentElement.classList.add('is-fb-open');
+    setAnnotating(targetEl);
+    revealTargetInView(targetEl);
   }
 
   let lessonOpenMap = new Map();
@@ -954,13 +1234,13 @@
     const fixBtn = ev.target.closest('[data-fb-fix]');
     if (fixBtn) {
       ev.stopPropagation();
-      openFeedbackDialog(contextFromTrigger(fixBtn, 'fix'));
+      openFeedbackDrawer(contextFromTrigger(fixBtn, 'fix'), fixBtn);
       return;
     }
     const addBtn = ev.target.closest('[data-fb-add]');
     if (addBtn) {
       ev.stopPropagation();
-      openFeedbackDialog(contextFromTrigger(addBtn, 'add'));
+      openFeedbackDrawer(contextFromTrigger(addBtn, 'add'), addBtn);
       return;
     }
     const listBtn = ev.target.closest('[data-fb-list]');
@@ -969,7 +1249,7 @@
       const blockId = listBtn.dataset.fbList;
       const items = lessonOpenMap.get(blockId) || [];
       const ctx = contextFromTrigger(listBtn, 'fix');
-      openBlockIssuesDialog(ctx.blockTitle, items, ctx);
+      openBlockIssuesDrawer(ctx.blockTitle, items, ctx, listBtn);
     }
   });
 
