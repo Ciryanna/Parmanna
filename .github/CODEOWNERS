@@ -1,0 +1,10 @@
+# 仓库归属与审批规则（GitHub CODEOWNERS：后匹配规则覆盖先匹配规则）
+#
+# 默认所有底层与项目文件（包括 .github/ 工作流、typst/ 排版、scripts/ 构建脚本、
+# site/ 网站前端、worker/ 反馈后端、schema/、tools/、logo/、book.yml、package*.json、
+# 版权说明文档以及本文件自身）均必须由 @elwina 审批。
+* @elwina
+
+# 教研内容目录：内容审校团队（@Ciryanna/parmanna-content-reviewers）或 @elwina 审批即可合入。
+# 注：需在 Ciryanna 组织中创建 parmanna-content-reviewers 团队并授予本仓库 Write 权限。
+/content/ @elwina @Ciryanna/parmanna-content-reviewers
