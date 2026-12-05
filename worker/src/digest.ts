@@ -90,7 +90,7 @@ export function buildDigestEmail(
   now = new Date(),
 ): { subject: string; html: string; text: string } {
   const beijingDate = formatBeijingDate(now);
-  const subject = `[物理教学资源库] 今日有 ${issues.length} 条待处理 Issue（${beijingDate}）`;
+  const subject = `[高中物理教学举要] 今日有 ${issues.length} 条待处理 Issue（${beijingDate}）`;
 
   const repoIssuesUrl = `https://github.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/issues`;
   const siteBase = normalizeSiteUrl(env.SITE_URL);
@@ -147,7 +147,7 @@ export function buildDigestEmail(
 <html lang="zh-CN">
 <body style="margin:0;padding:0;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;">
   <div style="max-width:680px;margin:24px auto;padding:24px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;">
-    <h2 style="margin:0 0 8px;font-size:18px;color:#0f172a;">物理教学资源库 · 每日 Issue 提醒（${escapeHtml(beijingDate)}）</h2>
+    <h2 style="margin:0 0 8px;font-size:18px;color:#0f172a;">高中物理教学举要 · 每日 Issue 提醒（${escapeHtml(beijingDate)}）</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#334155;line-height:1.6;">
       截至北京时间 21:00，仓库共有 <strong>${issues.length}</strong> 条未关闭 Issue（内容反馈 ${feedbackCount} 条 · 待人工复核 ${needsReviewCount} 条 · 多人反馈 ${multiReportCount} 条）。
     </p>
@@ -185,7 +185,7 @@ export function buildDigestEmail(
   });
 
   const text = [
-    `物理教学资源库 · 每日 Issue 提醒（${beijingDate}）`,
+    `高中物理教学举要 · 每日 Issue 提醒（${beijingDate}）`,
     '',
     `截至北京时间 21:00，仓库共有 ${issues.length} 条未关闭 Issue（内容反馈 ${feedbackCount} 条 · 待人工复核 ${needsReviewCount} 条 · 多人反馈 ${multiReportCount} 条）。`,
     `GitHub Issues: ${repoIssuesUrl}`,
@@ -222,7 +222,7 @@ export async function runDailyIssueDigest(
   const res = await env.EMAIL.send({
     from: {
       email: env.DIGEST_FROM,
-      name: env.DIGEST_FROM_NAME || '物理教学资源库 · Issue 提醒',
+      name: env.DIGEST_FROM_NAME || '高中物理教学举要 · Issue 提醒',
     },
     to: recipients,
     subject,

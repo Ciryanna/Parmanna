@@ -372,7 +372,7 @@ test('daily issue digest skips sending when no open issues exist (or only PRs ex
     const env = {
       ...baseEnv,
       DIGEST_FROM: 'notice@wljxjy.cn',
-      DIGEST_FROM_NAME: '物理教学资源库 · Issue 提醒',
+      DIGEST_FROM_NAME: '高中物理教学举要 · Issue 提醒',
       DIGEST_TO: 'elwina_work@126.com,wljxjy2611@163.com',
       EMAIL: {
         async send(msg) {
@@ -452,7 +452,7 @@ test('daily issue digest formats Beijing date, includes all open issues, escapes
     const env = {
       ...baseEnv,
       DIGEST_FROM: 'notice@wljxjy.cn',
-      DIGEST_FROM_NAME: '物理教学资源库 · Issue 提醒',
+      DIGEST_FROM_NAME: '高中物理教学举要 · Issue 提醒',
       DIGEST_TO: 'elwina_work@126.com,wljxjy2611@163.com',
       EMAIL: {
         async send(msg) {
@@ -463,16 +463,16 @@ test('daily issue digest formats Beijing date, includes all open issues, escapes
     };
 
     const preview = buildDigestEmail(mockOpenItems.slice(0, 2), env, new Date('2026-12-05T13:00:00Z'));
-    assert.equal(preview.subject, '[物理教学资源库] 今日有 2 条待处理 Issue（2026-12-05）');
+    assert.equal(preview.subject, '[高中物理教学举要] 今日有 2 条待处理 Issue（2026-12-05）');
     assert.ok(!preview.html.includes('<script>'));
     assert.ok(preview.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 
     await worker.scheduled({ scheduledTime: Date.parse('2026-12-05T13:00:00Z'), cron: '0 13 * * *' }, env);
     assert.equal(sentEmails.length, 1);
     const mail = sentEmails[0];
-    assert.deepEqual(mail.from, { email: 'notice@wljxjy.cn', name: '物理教学资源库 · Issue 提醒' });
+    assert.deepEqual(mail.from, { email: 'notice@wljxjy.cn', name: '高中物理教学举要 · Issue 提醒' });
     assert.deepEqual(mail.to, ['elwina_work@126.com', 'wljxjy2611@163.com']);
-    assert.equal(mail.subject, '[物理教学资源库] 今日有 2 条待处理 Issue（2026-12-05）');
+    assert.equal(mail.subject, '[高中物理教学举要] 今日有 2 条待处理 Issue（2026-12-05）');
     assert.match(mail.html, /#31/);
     assert.match(mail.html, /#32/);
     assert.ok(!mail.html.includes('#34'));
