@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -6,14 +6,21 @@ export default defineConfig({
 		name: "parmanna-feedback",
 		compatibilityDate: "2026-09-30",
 		entrypoint,
+		triggers: [
+			triggers.scheduled({ schedule: "0 13 * * *" }),
+		],
 		env: {
 			AI: bindings.ai(),
+			EMAIL: bindings.sendEmail(),
 			GITHUB_OWNER: bindings.text("Ciryanna"),
 			GITHUB_REPO: bindings.text("Parmanna"),
 			SITE_URL: bindings.text("https://ciryanna.github.io/Parmanna/"),
 			ALLOWED_ORIGINS: bindings.text("https://ciryanna.github.io,http://localhost:4321,http://127.0.0.1:4321"),
 			AI_MODEL: bindings.text("@cf/qwen/qwen3.8-27b"),
 			CACHE_TTL_SECONDS: bindings.text("180"),
+			DIGEST_FROM: bindings.text("notice@wljxjy.cn"),
+			DIGEST_FROM_NAME: bindings.text("物理教学资源库 · Issue 提醒"),
+			DIGEST_TO: bindings.text("elwina_work@126.com,wljxjy2611@163.com"),
 		},
 	},
 });

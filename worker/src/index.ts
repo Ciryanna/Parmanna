@@ -1,5 +1,6 @@
 import { triageFeedback } from './ai.ts';
 import { corsHeaders, isOriginAllowed, jsonResponse, parseAllowedOrigins } from './cors.ts';
+import { runDailyIssueDigest } from './digest.ts';
 import { appendDuplicateComment, createIssue, fetchAllFeedbackIssues, fetchSingleIssue } from './github.ts';
 import { buildDuplicateComment, buildIssueBody, parseIssueToItem } from './metadata.ts';
 import { checkRateLimit } from './rate-limit.ts';
@@ -361,5 +362,10 @@ export default {
     }
 
     return jsonResponse({ ok: false, message: 'Not Found' }, 404, origin, allowedOrigins);
+  },
+
+  async scheduled(controller: { scheduledTime?: number; cron?: string }, env: Env): Promise<void> {
+    const now = controller?.scheduledTime ? new Date(controller.scheduledTime) : new Date();
+    await runDailyIssueDigest(env, now);
   },
 };

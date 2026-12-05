@@ -4,14 +4,39 @@ export interface AiBinding {
   run(model: string, input: Record<string, unknown>): Promise<unknown>;
 }
 
+export interface EmailAddress {
+  email: string;
+  name: string;
+}
+
+export interface EmailMessageBuilder {
+  from: string | EmailAddress;
+  to?: string | EmailAddress | Array<string | EmailAddress>;
+  cc?: string | EmailAddress | Array<string | EmailAddress>;
+  bcc?: string | EmailAddress | Array<string | EmailAddress>;
+  subject: string;
+  replyTo?: string | EmailAddress;
+  headers?: Record<string, string>;
+  text?: string;
+  html?: string;
+}
+
+export interface EmailBinding {
+  send(message: EmailMessageBuilder): Promise<{ messageId: string }>;
+}
+
 export interface Env {
   AI?: AiBinding;
+  EMAIL?: EmailBinding;
   GITHUB_OWNER: string;
   GITHUB_REPO: string;
   SITE_URL: string;
   ALLOWED_ORIGINS: string;
   AI_MODEL: string;
   CACHE_TTL_SECONDS?: string;
+  DIGEST_FROM?: string;
+  DIGEST_FROM_NAME?: string;
+  DIGEST_TO?: string;
   GITHUB_TOKEN?: string;
   TURNSTILE_SECRET_KEY?: string;
 }
@@ -69,6 +94,8 @@ export interface GitHubIssue {
   updated_at: string;
   closed_at: string | null;
   labels: Array<GitHubLabel | string>;
+  user?: { login: string } | null;
+  assignees?: Array<{ login: string }>;
   pull_request?: unknown;
 }
 
