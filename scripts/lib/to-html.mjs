@@ -91,6 +91,18 @@ export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 }, baseDir = null
     const rel = path.relative(ROOT, path.join(ROOT, baseDir, decodeURI(url))).split(path.sep).join('/');
     return loadUnverifiedImages().has(rel);
   };
+  const figureCodeInfo = (url) => {
+    if (!baseDir || !url || /^https?:/.test(url)) return null;
+    const rawRel = decodeURI(url);
+    const pyRel = rawRel.replace(/\.[^.\/]+$/, '.py');
+    if (pyRel === rawRel || !fs.existsSync(path.join(ROOT, baseDir, pyRel))) return null;
+    const normalized = pyRel.split(path.sep).join('/');
+    return {
+      pyRel: normalized,
+      fileName: path.basename(normalized),
+      ghUrl: repoUrl ? `${repoUrl}/blob/main/${encodeURI(`${baseDir}/${normalized}`)}` : '',
+    };
+  };
   function inline(nodes) {
     let out = '';
     for (let i = 0; i < nodes.length; i++) {
@@ -146,13 +158,22 @@ export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 }, baseDir = null
     const wh = sz ? ` width="${sz.w}" height="${sz.h}"` : '';
     const ar = sz ? `;--ar:${sz.w}/${sz.h}` : '';
     const n = ++counters.fig;
+    const code = figureCodeInfo(img.url);
+    const figPlain = plain({ type: 'paragraph', children: rest }).replace(/\s+/g, ' ').trim();
+    const figTitle = figPlain ? `图 ${n}：${figPlain.slice(0, 48)}${figPlain.length > 48 ? '…' : ''}` : `图 ${n}`;
+    const codeAttrs = code
+      ? ` data-fig-code="${escHtml(code.pyRel)}" data-fig-code-name="${escHtml(code.fileName)}" data-fig-title="${escHtml(figTitle)}"${code.ghUrl ? ` data-fig-code-gh="${escHtml(code.ghUrl)}"` : ''}`
+      : '';
+    const codeBtn = code
+      ? `<button type="button" class="fig-code-btn no-print" data-fig-code-open title="悬停图片或点击查看 Python 绘图代码">&lt;/&gt; Python</button>`
+      : '';
     const tip = '该图片来源尚未核实，暂不在 CC BY-NC-SA 4.0 授权范围内，请勿单独转载；点此查看核查清单或协助替换';
     const badge = isUnverified(img.url)
       ? (repoUrl
         ? `<a class="fig-unverified" href="${escHtml(repoUrl)}/blob/main/${encodeURI('content/图片来源待核.md')}" target="_blank" rel="noopener" title="${tip}">来源待核</a>`
         : `<span class="fig-unverified" title="${tip}">来源待核</span>`)
       : '';
-    return `<figure class="fig"><span class="fig-frame" style="width:${width}${ar}"><img src="${escHtml(img.url)}" alt="${escHtml(img.alt || '')}"${wh} loading="lazy" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-error')"></span><figcaption><b>图 ${n}</b>${inline(rest).trim()}${badge}</figcaption></figure>`;
+    return `<figure class="fig${code ? ' fig--has-code' : ''}"${codeAttrs}><span class="fig-frame" style="width:${width}${ar}"><img src="${escHtml(img.url)}" alt="${escHtml(img.alt || '')}"${wh} loading="lazy" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-error')"></span><figcaption><b>图 ${n}</b>${inline(rest).trim()}${codeBtn}${badge}</figcaption></figure>`;
   }
 
   function table(t, caption) {

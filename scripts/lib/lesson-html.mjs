@@ -9,7 +9,7 @@ const linkLabel = (url, label) => (!label || /^https?:\/\//.test(label) ? url.re
 // 单独拿出来（资源篮）的 HTML 里不要选用与反馈控件
 const noPick = (h) => h
   .replace(/<span[^>]*class="item-pills[^"]*"[^>]*>[\s\S]*?<\/span>/g, '')
-  .replace(/(?:\s*·\s*)?<button[^>]*class="(?:pick-(?:pill|group)|fb-(?:pill|add|inline-link))[^"]*"[^>]*>[\s\S]*?<\/button>/g, '')
+  .replace(/(?:\s*·\s*)?<button[^>]*class="(?:pick-(?:pill|group)|fb-(?:pill|add|inline-link)|fig-code-btn)[^"]*"[^>]*>[\s\S]*?<\/button>/g, '')
   .replace(/<div class="group-head">[\s\S]*?<\/div>/g, '');
 const injectPick = (row, pill) => row.replace(/<\/td>\s*$/, `${pill}</td>`);
 
