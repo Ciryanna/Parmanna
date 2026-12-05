@@ -124,7 +124,7 @@ export async function triageFeedback(
   );
 
   try {
-    const model = env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it';
+    const model = env.AI_MODEL || '@cf/qwen/qwen3.8-27b';
     const aiPromise = env.AI.run(model, {
       messages: [
         { role: 'system', content: systemPrompt },
@@ -132,12 +132,12 @@ export async function triageFeedback(
       ],
       chat_template_kwargs: { enable_thinking: false },
       response_format: { type: 'json_object' },
-      max_tokens: 400,
+      max_completion_tokens: 400,
       temperature: 0.1,
     });
 
     const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('AI timeout')), 12000),
+      setTimeout(() => reject(new Error('AI timeout')), 18000),
     );
 
     const res = await Promise.race([aiPromise, timeoutPromise]);

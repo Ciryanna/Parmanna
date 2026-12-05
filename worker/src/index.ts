@@ -143,6 +143,17 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
     const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS);
+    const allowedHostnames = new Set(
+      allowedOrigins
+        .map((o) => {
+          try {
+            return new URL(o).hostname;
+          } catch {
+            return '';
+          }
+        })
+        .filter(Boolean),
+    );
 
     if (request.method === 'OPTIONS') {
       if (!isOriginAllowed(origin, allowedOrigins)) {
@@ -216,6 +227,7 @@ export default {
         env.TURNSTILE_SECRET_KEY,
         payload.turnstileToken,
         request.headers.get('CF-Connecting-IP'),
+        { expectedHostnames: allowedHostnames, expectedAction: 'feedback' },
       );
       if (!ts.ok) {
         return jsonResponse({ ok: false, message: ts.error || '人机验证失败。' }, 403, origin, allowedOrigins);
@@ -320,6 +332,7 @@ export default {
         env.TURNSTILE_SECRET_KEY,
         typeof rawBody.turnstileToken === 'string' ? rawBody.turnstileToken : undefined,
         request.headers.get('CF-Connecting-IP'),
+        { expectedHostnames: allowedHostnames, expectedAction: 'me-too' },
       );
       if (!ts.ok) {
         return jsonResponse({ ok: false, message: ts.error || '人机验证失败。' }, 403, origin, allowedOrigins);

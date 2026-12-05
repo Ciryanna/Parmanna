@@ -14,7 +14,7 @@
 仓库: https://github.com/Ciryanna/Parmanna
 # 站内反馈与勘误看板接口（先用 workers.dev 跑通，后续绑定自定义域名后再替换）
 反馈接口: "https://parmanna-feedback.elwina-vardal.workers.dev"
-Turnstile公钥: ""
+Turnstile公钥: "0x4AAAAAAGgskcVfX3Mi3wEI"
 # 六册的顺序和内页专色（与第一版一致：封面实测色，选必一、选必二略加深）
 分册:
   - { 目录: 01-必修一, 编号: b1, 名称: 必修一, 专色: "#1F7F7D" }
