@@ -19,7 +19,7 @@ export default defineConfig({
 			AI_MODEL: bindings.text("@cf/qwen/qwen3.8-27b"),
 			CACHE_TTL_SECONDS: bindings.text("180"),
 			DIGEST_FROM: bindings.text("notice@wljxjy.cn"),
-			DIGEST_FROM_NAME: bindings.text("物理教学资源库 · Issue 提醒"),
+			DIGEST_FROM_NAME: bindings.text("高中物理教学举要 · Issue 提醒"),
 			DIGEST_TO: bindings.text("elwina_work@126.com,wljxjy2611@163.com"),
 		},
 	},
