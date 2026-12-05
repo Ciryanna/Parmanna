@@ -104,7 +104,7 @@ ${vol ? '' : `<link rel="icon" href="${r}favicon.ico" sizes="48x48" data-ico>\n`
   <a class="e-btn e-btn--sm" href="${r}basket/">查看与导出</a>
 </div>
 <footer class="foot"><div class="foot-in">
-  <span>编著 ${e(book.author)} · 排版 ${e(book.typesetter)}</span>
+  <span>编著 ${e(book.author)} · 页面设计与技术支持 ${e(book.typesetter)}（Elwina）</span>
   <span>依据${e(book.basis.课标)}与${e(book.basis.教材)}</span>
   <span class="grow"></span>
   <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="license noopener">内容 CC BY-NC-SA 4.0</a>
