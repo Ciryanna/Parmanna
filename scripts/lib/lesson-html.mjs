@@ -13,9 +13,9 @@ const noPick = (h) => h
   .replace(/<div class="group-head">[\s\S]*?<\/div>/g, '');
 const injectPick = (row, pill) => row.replace(/<\/td>\s*$/, `${pill}</td>`);
 
-export function renderLessonHtml(lesson, columns, { icon }) {
+export function renderLessonHtml(lesson, columns, { icon, repoUrl = '' }) {
   const meta = Object.fromEntries(columns.map((c) => [c.编号, c]));
-  const R = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 }, baseDir: lesson.dir });
+  const R = makeHtmlRenderer({ counters: { fig: 0, tbl: 0 }, baseDir: lesson.dir, repoUrl });
   const singles = [];
   const toc = [];
   const out = [];

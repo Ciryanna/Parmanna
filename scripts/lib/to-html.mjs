@@ -6,6 +6,26 @@ import katex from 'katex';
 import { plain, ROOT } from './content.mjs';
 
 const sizeCache = new Map();
+let unverifiedCache = null;
+
+function loadUnverifiedImages() {
+  if (unverifiedCache) return unverifiedCache;
+  const set = new Set();
+  const listFile = path.join(ROOT, 'content', '图片来源待核.md');
+  if (fs.existsSync(listFile)) {
+    const contentDir = path.join(ROOT, 'content');
+    const src = fs.readFileSync(listFile, 'utf8');
+    for (const m of src.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+      const target = m[1].trim();
+      if (/^(?:https?:|#)/.test(target)) continue;
+      const resolved = path.resolve(contentDir, decodeURI(target));
+      const rel = path.relative(ROOT, resolved).split(path.sep).join('/');
+      if (rel.startsWith('content/')) set.add(rel);
+    }
+  }
+  unverifiedCache = set;
+  return set;
+}
 function imageSize(file) {
   if (sizeCache.has(file)) return sizeCache.get(file);
   let res = null;
@@ -64,8 +84,13 @@ export const stripLead = (nodes, re) => {
   return [{ ...nodes[0], value: nodes[0].value.replace(re, '') }, ...nodes.slice(1)];
 };
 
-export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 }, baseDir = null } = {}) {
+export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 }, baseDir = null, repoUrl = '' } = {}) {
   const dimOf = (url) => (baseDir && url && !/^https?:/.test(url) ? imageSize(path.join(ROOT, baseDir, decodeURI(url))) : null);
+  const isUnverified = (url) => {
+    if (!baseDir || !url || /^https?:/.test(url)) return false;
+    const rel = path.relative(ROOT, path.join(ROOT, baseDir, decodeURI(url))).split(path.sep).join('/');
+    return loadUnverifiedImages().has(rel);
+  };
   function inline(nodes) {
     let out = '';
     for (let i = 0; i < nodes.length; i++) {
@@ -121,7 +146,13 @@ export function makeHtmlRenderer({ counters = { fig: 0, tbl: 0 }, baseDir = null
     const wh = sz ? ` width="${sz.w}" height="${sz.h}"` : '';
     const ar = sz ? `;--ar:${sz.w}/${sz.h}` : '';
     const n = ++counters.fig;
-    return `<figure class="fig"><span class="fig-frame" style="width:${width}${ar}"><img src="${escHtml(img.url)}" alt="${escHtml(img.alt || '')}"${wh} loading="lazy" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-error')"></span><figcaption><b>图 ${n}</b>${inline(rest).trim()}</figcaption></figure>`;
+    const tip = '该图片来源尚未核实，暂不在 CC BY-NC-SA 4.0 授权范围内，请勿单独转载；点此查看核查清单或协助替换';
+    const badge = isUnverified(img.url)
+      ? (repoUrl
+        ? `<a class="fig-unverified" href="${escHtml(repoUrl)}/blob/main/${encodeURI('content/图片来源待核.md')}" target="_blank" rel="noopener" title="${tip}">来源待核</a>`
+        : `<span class="fig-unverified" title="${tip}">来源待核</span>`)
+      : '';
+    return `<figure class="fig"><span class="fig-frame" style="width:${width}${ar}"><img src="${escHtml(img.url)}" alt="${escHtml(img.alt || '')}"${wh} loading="lazy" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-error')"></span><figcaption><b>图 ${n}</b>${inline(rest).trim()}${badge}</figcaption></figure>`;
   }
 
   function table(t, caption) {

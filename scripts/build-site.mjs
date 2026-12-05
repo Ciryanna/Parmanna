@@ -188,7 +188,7 @@ const kids = {};   // 大块编号 → 小块个数（资源篮、搜索页里�
 const lessonIndex = [];
 L.forEach(({ vol, chap, lesson: l }, idx) => {
   const prev = L[idx - 1]?.lesson, next = L[idx + 1]?.lesson;
-  const page = renderLessonHtml(l, book.columns, { editUrl, icon });
+  const page = renderLessonHtml(l, book.columns, { editUrl, icon, repoUrl: repo });
   const toc = `<aside class="toc" aria-label="本节目录">
     <p class="toc-h">本节目录</p>
     <ol>${page.toc.map((t) => `<li><a href="#${t.id}" data-spy="${t.id}"><b>${t.num}、</b>${e(t.title)}</a></li>`).join('')}</ol>
