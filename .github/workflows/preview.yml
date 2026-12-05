@@ -1,0 +1,115 @@
+# PR 网页预览：针对合入 main 的 PR 构建纯 HTML 站点（不含 PDF），上传至 Cloudflare Workers Static Assets 并在 PR 下评论预览链接。
+name: 预览
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检查 Cloudflare 凭据
+        id: auth
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::未配置 CLOUDFLARE_API_TOKEN Secret，跳过 PR 预览部署。"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.auth.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - if: steps.auth.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.auth.outputs.enabled == 'true'
+        run: npm ci
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 缓存字体
+        uses: actions/cache@v4
+        with:
+          path: .fonts
+          key: fonts-${{ hashFiles('scripts/fetch-fonts.mjs') }}
+
+      - if: steps.auth.outputs.enabled == 'true'
+        run: npm run fonts
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 生成网页（不含 PDF）
+        run: npm run build:site
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 打包 Cloudflare 预览产物
+        run: node scripts/prepare-cf-preview.mjs
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 安装 Cloudflare CLI
+        run: npm install --global cf@1.0.0-rc.7
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 上传到 Cloudflare Workers Static Assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          WRANGLER_OUTPUT_FILE_PATH=/tmp/cf-preview-output.ndjson \
+            cf workers versions create --prebuilt \
+              --preview-alias "pr-${PR_NUMBER}" \
+              --tag "pr-${PR_NUMBER}" \
+              --message "PR #${PR_NUMBER} (${HEAD_SHA:0:7})" \
+            2> /tmp/cf-err.log
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            cat /tmp/cf-err.log >&2
+            if grep -qiE 'does not yet exist|not found|10007' /tmp/cf-err.log; then
+              cf deploy --prebuilt --message "Bootstrap parmanna-preview"
+              WRANGLER_OUTPUT_FILE_PATH=/tmp/cf-preview-output.ndjson \
+                cf workers versions create --prebuilt \
+                  --preview-alias "pr-${PR_NUMBER}" \
+                  --tag "pr-${PR_NUMBER}" \
+                  --message "PR #${PR_NUMBER} (${HEAD_SHA:0:7})"
+            else
+              exit "$status"
+            fi
+          fi
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 生成 PR 预览评论
+        run: >
+          node scripts/format-preview-comment.mjs
+          --output /tmp/cf-preview-output.ndjson
+          --base "origin/${{ github.base_ref }}"
+          --pr "${{ github.event.pull_request.number }}"
+          --sha "${{ github.event.pull_request.head.sha }}"
+          --out /tmp/preview-comment.md
+
+      - if: steps.auth.outputs.enabled == 'true'
+        name: 在 PR 下发布预览链接
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/preview-comment.md

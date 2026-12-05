@@ -7,5 +7,6 @@ logo/drafts/
 .claude/
 .dev.vars
 worker/.cloudflare/
+.cloudflare/
 worker/dist/
 worker/node_modules/
