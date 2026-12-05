@@ -1393,6 +1393,308 @@
     loadFeedbackBoard();
   }
 
+  // ── 自绘图 Python 源码旁注（悬停右侧浮出 + 点击完整代码抽屉） ──
+  const figCodeCache = new Map();
+  function fetchFigureCode(url) {
+    if (!figCodeCache.has(url)) {
+      figCodeCache.set(
+        url,
+        fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))),
+      );
+    }
+    return figCodeCache.get(url);
+  }
+
+  const PY_TOKEN_RE = /(#[^\n]*|r?(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(?:def|class)\s+[A-Za-z_]\w*|\b(?:import|from|as|return|if|elif|else|for|in|while|with|try|except|finally|pass|break|continue|and|or|not|is|True|False|None|lambda|yield|raise|assert)\b|\b\d+(?:\.\d+)?\b)/g;
+  function highlightPython(src) {
+    let out = '';
+    let last = 0;
+    PY_TOKEN_RE.lastIndex = 0;
+    let m;
+    while ((m = PY_TOKEN_RE.exec(src))) {
+      if (m.index > last) out += esc(src.slice(last, m.index));
+      const tok = m[0];
+      if (tok[0] === '#') {
+        out += `<span class="py-c">${esc(tok)}</span>`;
+      } else if (/^r?['"]/.test(tok)) {
+        out += `<span class="py-s">${esc(tok)}</span>`;
+      } else if (/^(def|class)\s+/.test(tok)) {
+        const sp = /^(\w+)(\s+)(\w+)$/.exec(tok);
+        out += `<span class="py-k">${sp[1]}</span>${sp[2]}<span class="py-f">${esc(sp[3])}</span>`;
+      } else if (/^\d/.test(tok)) {
+        out += `<span class="py-n">${esc(tok)}</span>`;
+      } else {
+        out += `<span class="py-k">${esc(tok)}</span>`;
+      }
+      last = m.index + tok.length;
+    }
+    if (last < src.length) out += esc(src.slice(last));
+    return out;
+  }
+
+  function renderNumberedPython(src) {
+    return src
+      .replace(/\n$/, '')
+      .split('\n')
+      .map((line, i) => `<span class="code-ln"><i>${i + 1}</i><span>${highlightPython(line) || ' '}</span></span>`)
+      .join('');
+  }
+
+  let codePop = null;
+  let codePopFig = null;
+  let codePopTimer = null;
+  let codeDrawer = null;
+  let codeDrawerMeta = null;
+
+  function ensureCodePopover() {
+    if (codePop) return codePop;
+    const p = document.createElement('aside');
+    p.className = 'fig-code-pop no-print';
+    p.hidden = true;
+    p.setAttribute('aria-label', '绘图代码旁注');
+    p.addEventListener('pointerenter', () => clearTimeout(codePopTimer));
+    p.addEventListener('pointerleave', (ev) => {
+      if (codePopFig && ev.relatedTarget && codePopFig.contains(ev.relatedTarget)) return;
+      scheduleHideCodePopover();
+    });
+    p.addEventListener('click', async (ev) => {
+      if (!codePopFig) return;
+      if (ev.target.closest('[data-fig-pop-copy]')) {
+        try {
+          const text = await fetchFigureCode(codePopFig.dataset.figCode);
+          await navigator.clipboard.writeText(text);
+          toast('已复制 Python 绘图代码');
+        } catch {
+          toast('复制失败，请点开完整视图');
+        }
+        return;
+      }
+      if (ev.target.closest('[data-fig-code-expand]')) {
+        const figEl = codePopFig;
+        hideCodePopover();
+        openCodeDrawer(figEl);
+      }
+    });
+    document.body.append(p);
+    codePop = p;
+    return p;
+  }
+
+  function hideCodePopover() {
+    clearTimeout(codePopTimer);
+    codePopFig = null;
+    if (codePop) codePop.hidden = true;
+  }
+
+  function scheduleHideCodePopover() {
+    clearTimeout(codePopTimer);
+    codePopTimer = setTimeout(hideCodePopover, 220);
+  }
+
+  function positionCodePopover(figEl) {
+    if (!codePop || codePop.hidden) return;
+    const frame = $('.fig-frame', figEl) || figEl;
+    const r = frame.getBoundingClientRect();
+    const w = codePop.offsetWidth || 320;
+    const h = codePop.offsetHeight || 220;
+    const left = Math.max(12, Math.min(r.right + 12, window.innerWidth - w - 12));
+    const top = Math.max(64, Math.min(r.top, window.innerHeight - h - 16));
+    codePop.style.left = `${Math.round(left)}px`;
+    codePop.style.top = `${Math.round(top)}px`;
+  }
+
+  async function showCodePopover(figEl) {
+    if (document.documentElement.classList.contains('is-selecting')) return;
+    if (codeDrawer && !codeDrawer.hidden) return;
+    clearTimeout(codePopTimer);
+    if (codePopFig === figEl && codePop && !codePop.hidden) return;
+
+    const p = ensureCodePopover();
+    codePopFig = figEl;
+    const codeUrl = figEl.dataset.figCode;
+    const fileName = figEl.dataset.figCodeName || 'figure.py';
+    p.innerHTML = `<div class="fig-code-pop__hd">
+      <span class="e-badge e-badge--accent">Python</span>
+      <code class="fig-code-pop__name">${esc(fileName)}</code>
+      <span class="grow"></span>
+      <button type="button" class="e-btn e-btn--ghost e-btn--sm" data-fig-pop-copy>复制</button>
+      <button type="button" class="e-btn e-btn--outline e-btn--sm" data-fig-code-expand>展开</button>
+    </div>
+    <pre class="fig-code-pop__pre"><code>载入绘图源码中…</code></pre>`;
+    p.hidden = false;
+    positionCodePopover(figEl);
+
+    try {
+      const text = await fetchFigureCode(codeUrl);
+      if (codePopFig !== figEl || p.hidden) return;
+      const lines = text.replace(/\n$/, '').split('\n');
+      const MAX_PREVIEW = 14;
+      const truncated = lines.length > MAX_PREVIEW;
+      const snippet = lines.slice(0, MAX_PREVIEW).join('\n');
+      p.innerHTML = `<div class="fig-code-pop__hd">
+        <span class="e-badge e-badge--accent">Python</span>
+        <code class="fig-code-pop__name">${esc(fileName)}</code>
+        <span class="fig-code-pop__cnt">${lines.length} 行</span>
+        <span class="grow"></span>
+        <button type="button" class="e-btn e-btn--ghost e-btn--sm" data-fig-pop-copy>复制</button>
+        <button type="button" class="e-btn e-btn--outline e-btn--sm" data-fig-code-expand>展开</button>
+      </div>
+      <div class="fig-code-pop__body${truncated ? ' is-truncated' : ''}">
+        <pre class="fig-code-pop__pre"><code>${highlightPython(snippet)}</code></pre>
+      </div>
+      ${truncated ? `<button type="button" class="fig-code-pop__more" data-fig-code-expand>查看完整 ${lines.length} 行代码 →</button>` : ''}`;
+      positionCodePopover(figEl);
+    } catch {
+      if (codePopFig === figEl && !p.hidden) {
+        $('.fig-code-pop__pre code', p).textContent = '暂时无法载入源码文件。';
+      }
+    }
+  }
+
+  function closeCodeDrawer() {
+    if (!codeDrawer || codeDrawer.hidden) return;
+    codeDrawer.hidden = true;
+    codeDrawerMeta = null;
+  }
+
+  function ensureCodeDrawer() {
+    if (codeDrawer) return codeDrawer;
+    const d = document.createElement('aside');
+    d.className = 'code-drawer no-print';
+    d.hidden = true;
+    d.setAttribute('aria-label', 'Python 绘图源码');
+    d.innerHTML = `<div class="fb-head">
+      <span class="e-badge e-badge--accent">Python 绘图源码</span>
+      <h3 data-cd-title></h3>
+      <button class="e-btn e-btn--ghost e-btn--sm fb-close" type="button" data-cd-close aria-label="关闭">✕</button>
+    </div>
+    <div class="cd-meta">
+      <code data-cd-name></code>
+      <span class="muted" data-cd-lines></span>
+    </div>
+    <div class="cd-actions">
+      <button class="e-btn e-btn--sm" type="button" data-cd-copy>复制全部</button>
+      <button class="e-btn e-btn--outline e-btn--sm" type="button" data-cd-download>下载 .py</button>
+      <a class="e-btn e-btn--ghost e-btn--sm" target="_blank" rel="noopener" data-cd-gh hidden>GitHub 查看</a>
+    </div>
+    <p class="cd-note" data-cd-note hidden>依赖项目公共绘图库 <a target="_blank" rel="noopener" data-cd-tools><code>tools/figures/</code></a>（<code>drawing</code> / <code>art_common</code> / <code>math_labels</code>）。</p>
+    <pre class="cd-pre"><code data-cd-code></code></pre>`;
+    d.addEventListener('click', async (ev) => {
+      if (ev.target.closest('[data-cd-close]')) {
+        closeCodeDrawer();
+        return;
+      }
+      if (!codeDrawerMeta?.text) return;
+      if (ev.target.closest('[data-cd-copy]')) {
+        try {
+          await navigator.clipboard.writeText(codeDrawerMeta.text);
+          toast('已复制完整 Python 代码');
+        } catch {
+          toast('复制失败，请手动选中代码复制');
+        }
+        return;
+      }
+      if (ev.target.closest('[data-cd-download]')) {
+        const blob = new Blob([codeDrawerMeta.text], { type: 'text/x-python;charset=utf-8' });
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = u;
+        a.download = codeDrawerMeta.fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 500);
+      }
+    });
+    document.body.append(d);
+    codeDrawer = d;
+    return d;
+  }
+
+  async function openCodeDrawer(figEl) {
+    closeFeedbackDrawer();
+    hideCodePopover();
+    const d = ensureCodeDrawer();
+    const codeUrl = figEl.dataset.figCode;
+    const fileName = figEl.dataset.figCodeName || 'figure.py';
+    const figTitle = figEl.dataset.figTitle || fileName;
+    const ghUrl = figEl.dataset.figCodeGh || '';
+
+    $('[data-cd-title]', d).textContent = figTitle;
+    $('[data-cd-name]', d).textContent = fileName;
+    $('[data-cd-lines]', d).textContent = '载入中…';
+    $('[data-cd-code]', d).textContent = '正在读取 Python 源码…';
+    const ghLink = $('[data-cd-gh]', d);
+    ghLink.hidden = !ghUrl;
+    if (ghUrl) ghLink.href = ghUrl;
+    $('[data-cd-note]', d).hidden = true;
+    $('[data-cd-tools]', d).href = `${REPO_URL}/tree/main/tools/figures`;
+
+    codeDrawerMeta = { fileName, text: '' };
+    d.hidden = false;
+    d.scrollTop = 0;
+
+    try {
+      const text = await fetchFigureCode(codeUrl);
+      if (d.hidden || codeDrawerMeta?.fileName !== fileName) return;
+      codeDrawerMeta.text = text;
+      const lineCount = text.replace(/\n$/, '').split('\n').length;
+      $('[data-cd-lines]', d).textContent = `${lineCount} 行`;
+      $('[data-cd-code]', d).innerHTML = renderNumberedPython(text);
+      $('[data-cd-note]', d).hidden = !/\bfrom\s+(?:drawing|art_common|math_labels|labels)\b/.test(text);
+    } catch {
+      if (!d.hidden) {
+        $('[data-cd-lines]', d).textContent = '';
+        $('[data-cd-code]', d).textContent = '无法读取该图的 Python 源码文件。';
+      }
+    }
+  }
+
+  if ($$('figure.fig--has-code').length) {
+    const canHoverCode = () => window.matchMedia('(hover: hover) and (min-width: 761px)').matches;
+    $$('figure.fig--has-code').forEach((figEl) => {
+      figEl.addEventListener('pointerenter', () => {
+        if (canHoverCode()) showCodePopover(figEl);
+      });
+      figEl.addEventListener('pointerleave', (ev) => {
+        if (codePop && ev.relatedTarget && codePop.contains(ev.relatedTarget)) return;
+        if (codePopFig === figEl) scheduleHideCodePopover();
+      });
+    });
+
+    document.addEventListener('click', (ev) => {
+      const openBtn = ev.target.closest('[data-fig-code-open]');
+      if (openBtn) {
+        const figEl = openBtn.closest('figure.fig--has-code');
+        if (figEl) openCodeDrawer(figEl);
+        return;
+      }
+      if (codeDrawer && !codeDrawer.hidden && !ev.target.closest('.code-drawer, .fig-code-pop')) {
+        closeCodeDrawer();
+      }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !ev.isComposing) {
+        if (codeDrawer && !codeDrawer.hidden) {
+          ev.preventDefault();
+          closeCodeDrawer();
+        } else if (codePop && !codePop.hidden) {
+          hideCodePopover();
+        }
+      }
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!codePop || codePop.hidden || !codePopFig) return;
+        const r = codePopFig.getBoundingClientRect();
+        if (r.bottom < 60 || r.top > window.innerHeight - 40) hideCodePopover();
+        else positionCodePopover(codePopFig);
+      },
+      { passive: true },
+    );
+  }
+
   initImages();
   sync();
 })();
