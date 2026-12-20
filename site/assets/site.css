@@ -556,14 +556,6 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
 .fb-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fb-opt { display: inline-block; font: 600 11px/1.4 var(--hei); padding: 1px 6px; border-radius: 4px; background: var(--e-subtle); color: var(--e-muted); margin-left: 4px; vertical-align: 1px; }
 .fb-opt--em { background: var(--tint); color: var(--accent-dark); border: 1px solid var(--tint-mid); }
-.fb-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.fb-mic { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--e-muted); font: 600 12px/1 var(--hei); cursor: pointer; white-space: nowrap; transition: background-color .12s, color .12s, border-color .12s; }
-.fb-mic .icon { width: 13px; height: 13px; }
-.fb-mic:hover { border-color: var(--accent); background: var(--tint); color: var(--accent-dark); }
-.fb-mic-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.fb-mic[aria-pressed="true"] { border-color: var(--e-danger); background: color-mix(in srgb, var(--e-danger) 10%, var(--paper)); color: var(--e-danger); }
-.fb-mic[aria-pressed="true"] .icon { display: none; }
-.fb-mic[aria-pressed="true"] .fb-mic-dot { display: inline-block; }
 .fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .fb-ts { min-height: 10px; }
 .fb-mini-list { display: grid; gap: 10px; margin-top: 12px; }
