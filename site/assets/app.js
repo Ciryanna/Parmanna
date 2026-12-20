@@ -729,32 +729,6 @@
   let tsListWidgetId = null;
   let tsListToken = '';
 
-  const getSpeechRec = () => (window.isSecureContext ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null);
-  let voiceUnavailable = !getSpeechRec();
-  let speechRec = null;
-  let speechActive = false;
-
-  function syncVoiceBtn(d = fbDrawer) {
-    if (!d) return;
-    const btn = $('[data-fb-mic]', d);
-    const txt = $('[data-fb-mic-txt]', d);
-    if (!btn) return;
-    btn.hidden = voiceUnavailable || !getSpeechRec();
-    btn.setAttribute('aria-pressed', String(speechActive));
-    btn.title = speechActive ? '点击停止语音输入' : '点击开始语音输入';
-    if (txt) txt.textContent = speechActive ? '正在听… 停止' : '语音输入';
-  }
-
-  function stopVoice(abort = false) {
-    const rec = speechRec;
-    speechRec = null;
-    speechActive = false;
-    if (rec) {
-      try { abort ? rec.abort() : rec.stop(); } catch {}
-    }
-    syncVoiceBtn();
-  }
-
   function setAnnotating(el) {
     if (annotatingEl === el) return;
     annotatingEl?.classList.remove('is-annotating');
@@ -764,7 +738,6 @@
 
   function closeFeedbackDrawer() {
     if (!fbDrawer || fbDrawer.hidden) return;
-    stopVoice(false);
     fbDrawer.hidden = true;
     document.documentElement.classList.remove('is-fb-open');
     setAnnotating(null);
@@ -804,18 +777,11 @@
           <span class="e-label">建议归入哪个栏目</span>
           <select class="e-select" name="col">${FB_COLUMNS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select>
         </label>
-        <div class="e-field">
-          <div class="fb-label-row">
-            <label class="e-label" for="fb-content" data-fb-prompt>错在哪里</label>
-            <button type="button" class="fb-mic" data-fb-mic hidden aria-pressed="false" title="点击开始语音输入">
-              <span class="fb-mic-dot" aria-hidden="true"></span>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>
-              <span data-fb-mic-txt>语音输入</span>
-            </button>
-          </div>
-          <textarea id="fb-content" class="e-textarea" name="content" rows="4" maxlength="1500" required placeholder="一两句话说明错在哪里即可，不需要自己改原文。"></textarea>
+        <label class="e-field">
+          <span class="e-label" data-fb-prompt>错在哪里</span>
+          <textarea class="e-textarea" name="content" rows="4" maxlength="1500" required placeholder="一两句话说明错在哪里即可，不需要自己改原文。"></textarea>
           <span class="e-hint" data-fb-hint>不用改源码，提交后系统会自动去重并通知维护者。</span>
-        </div>
+        </label>
         <label class="e-field" data-fb-link-wrap hidden>
           <span class="e-label">参考链接 <span class="fb-opt">选填</span></span>
           <input class="e-input" name="link" type="url" maxlength="500" placeholder="选填，如 https://www.bilibili.com/video/BV…">
@@ -837,88 +803,6 @@
     document.body.append(d);
 
     const form = $('form', d);
-    let voiceCommitted = '';
-    let voiceInterim = '';
-
-    form.content.addEventListener('input', () => {
-      if (speechActive) {
-        voiceCommitted = form.content.value;
-        voiceInterim = '';
-      }
-    });
-
-    $('[data-fb-mic]', d).addEventListener('click', () => {
-      if (speechActive) {
-        stopVoice(false);
-        return;
-      }
-      const Rec = getSpeechRec();
-      if (voiceUnavailable || !Rec) {
-        voiceUnavailable = true;
-        syncVoiceBtn(d);
-        return;
-      }
-      const rec = new Rec();
-      rec.lang = 'zh-CN';
-      rec.continuous = true;
-      rec.interimResults = true;
-      voiceCommitted = form.content.value;
-      voiceInterim = '';
-
-      rec.onresult = (ev) => {
-        if (speechRec !== rec) return;
-        let interim = '';
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const txt = ev.results[i][0]?.transcript || '';
-          if (ev.results[i].isFinal) {
-            voiceCommitted = (voiceCommitted + txt).slice(0, 1500);
-          } else {
-            interim += txt;
-          }
-        }
-        voiceInterim = interim;
-        form.content.value = (voiceCommitted + voiceInterim).slice(0, 1500);
-      };
-
-      rec.onerror = (ev) => {
-        if (speechRec !== rec) return;
-        const err = ev?.error || '';
-        if (err === 'network' || err === 'service-not-allowed') {
-          voiceUnavailable = true;
-          form.content.value = voiceCommitted.slice(0, 1500);
-          stopVoice(true);
-        } else if (err === 'not-allowed' || err === 'audio-capture') {
-          stopVoice(true);
-          toast(err === 'not-allowed' ? '未开启麦克风权限' : '未检测到可用麦克风');
-        } else {
-          stopVoice(false);
-        }
-      };
-
-      rec.onend = () => {
-        if (speechRec !== rec) return;
-        if (voiceInterim) {
-          voiceCommitted = (voiceCommitted + voiceInterim).slice(0, 1500);
-          form.content.value = voiceCommitted;
-          voiceInterim = '';
-        }
-        speechRec = null;
-        speechActive = false;
-        syncVoiceBtn(d);
-      };
-
-      try {
-        speechRec = rec;
-        speechActive = true;
-        syncVoiceBtn(d);
-        rec.start();
-      } catch {
-        speechRec = null;
-        speechActive = false;
-        voiceUnavailable = true;
-        syncVoiceBtn(d);
-      }
-    });
 
     d.addEventListener('click', (ev) => {
       if (ev.target.closest('[data-fb-close]')) {
@@ -972,7 +856,6 @@
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!fbCtx) return;
-      stopVoice(false);
 
       const content = form.content.value.trim();
       const link = form.link.value.trim();
@@ -1084,8 +967,6 @@
   async function openFeedbackDrawer(ctx, triggerEl) {
     fbCtx = ctx;
     const d = ensureFbDrawer();
-    stopVoice(false);
-    syncVoiceBtn(d);
     const formPane = $('[data-fb-pane="form"]', d);
     const listPane = $('[data-fb-pane="list"]', d);
     const form = $('form', d);
@@ -1173,7 +1054,6 @@
 
   function openBlockIssuesDrawer(blockTitle, items, ctxForNew, triggerEl) {
     const d = ensureFbDrawer();
-    stopVoice(false);
     const formPane = $('[data-fb-pane="form"]', d);
     const listPane = $('[data-fb-pane="list"]', d);
     const targetEl = triggerEl?.closest?.('[data-item]') || null;
