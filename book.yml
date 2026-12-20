@@ -9,11 +9,11 @@
 依据:
   课标: 《普通高中物理课程标准（2017 年版 2025 年修订）》
   教材: 人教版（2019）高中物理
-# 网站地址（GitHub Pages）。组织是免费版时私有仓库开不了 Pages，见 README
-网址: https://ciryanna.github.io/Parmanna/
+# 网站地址（自定义域名，国内托管于 main，GitHub Pages 保留镜像）
+网址: https://wljxjy.cn/
 仓库: https://github.com/Ciryanna/Parmanna
-# 站内反馈与勘误看板接口（先用 workers.dev 跑通，后续绑定自定义域名后再替换）
-反馈接口: "https://parmanna-feedback.elwina-vardal.workers.dev"
+# 站内反馈与勘误看板接口（Cloudflare Worker 自定义域名）
+反馈接口: "https://api.wljxjy.cn"
 Turnstile公钥: "" # 暂缓启用（原小组件公钥 0x4AAAAAAGgskcVfX3Mi3wEI，后续启用时恢复并重绑 Worker TURNSTILE_SECRET_KEY）
 # 六册的顺序和内页专色（与第一版一致：封面实测色，选必一、选必二略加深）
 分册:

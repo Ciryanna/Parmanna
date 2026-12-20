@@ -38,13 +38,13 @@ content/<册>/<章>/<节>/<栏目>.md    一个栏目一个文件，文件里每
 
 | 步骤 | 在哪里 | 发生什么 |
 | --- | --- | --- |
-| 纠错、增补、提建议 | 站内批注 / Issues | 网站内直接批注纠错或提增补建议（无需会 Git），也可填“内容纠错 / 内容增补”表单；可在[勘误看板](https://ciryanna.github.io/Parmanna/feedback/)查看进展 |
+| 纠错、增补、提建议 | 站内批注 / Issues | 网站内直接批注纠错或提增补建议（无需会 Git），也可填“内容纠错 / 内容增补”表单；可在[勘误看板](https://wljxjy.cn/feedback/)查看进展 |
 | 改内容 | 网页编辑或 fork，提 Pull Request | 自动检查格式、公式、图片路径，试排改到的节 |
 | 合并 | Pull Request | 合并到 `main` |
 | 出版 | Actions → Pages | 约两分钟后网站和 PDF 更新 |
 | 定版 | 打 `v*` 标签 | 六册 PDF 附到 Releases，作为可引用的版本 |
 
-网站地址：<https://ciryanna.github.io/Parmanna/>
+网站地址：<https://wljxjy.cn/>（GitHub Pages 镜像：<https://ciryanna.github.io/Parmanna/>）
 
 fork 出去的仓库默认没开 Pages，流程照样跑，成品在 Actions 运行页面下载；要上线就在 Settings → Pages 把来源设为 GitHub Actions，再加仓库变量 `PAGES_ENABLED=true`。
 
@@ -57,7 +57,7 @@ npm install
 npm run fonts        # 下载排版用字体到 .fonts/（思源宋体/黑体、朱雀仿宋、STIX Two，均为开源字体）
 npm run check        # 检查内容格式
 npm run build        # 排 PDF（约 1 分钟）+ 生成网站，输出在 dist/
-npm run serve        # 预览：http://localhost:4321/Parmanna/
+npm run serve        # 预览：http://localhost:4321/
 ```
 
 只排一册或一节：`node scripts/build-typst.mjs b1`、`node scripts/build-typst.mjs b1-2-4`。

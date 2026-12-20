@@ -6,6 +6,7 @@ export default defineConfig({
 		name: "parmanna-feedback",
 		compatibilityDate: "2026-09-30",
 		entrypoint,
+		domains: ["api.wljxjy.cn"],
 		triggers: [
 			triggers.scheduled({ schedule: "0 13 * * *" }),
 		],
@@ -14,8 +15,8 @@ export default defineConfig({
 			EMAIL: bindings.sendEmail(),
 			GITHUB_OWNER: bindings.text("Ciryanna"),
 			GITHUB_REPO: bindings.text("Parmanna"),
-			SITE_URL: bindings.text("https://ciryanna.github.io/Parmanna/"),
-			ALLOWED_ORIGINS: bindings.text("https://ciryanna.github.io,http://localhost:4321,http://127.0.0.1:4321"),
+			SITE_URL: bindings.text("https://wljxjy.cn/"),
+			ALLOWED_ORIGINS: bindings.text("https://wljxjy.cn,https://www.wljxjy.cn,https://ciryanna.github.io,http://localhost:4321,http://127.0.0.1:4321"),
 			AI_MODEL: bindings.text("@cf/qwen/qwen3.8-27b"),
 			CACHE_TTL_SECONDS: bindings.text("180"),
 			DIGEST_FROM: bindings.text("notice@wljxjy.cn"),

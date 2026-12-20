@@ -11,7 +11,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (p === '/' ) { res.writeHead(302, { Location: base }); return res.end(); }
+  if (p === '/' && base !== '/') { res.writeHead(302, { Location: base }); return res.end(); }
   if (!p.startsWith(base)) { res.writeHead(404); return res.end('not found'); }
   let f = path.join(DIST, p.slice(base.length));
   if (!f.startsWith(DIST)) { res.writeHead(403); return res.end(); }
