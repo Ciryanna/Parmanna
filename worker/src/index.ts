@@ -188,7 +188,7 @@ export default {
           200,
           origin,
           allowedOrigins,
-          { 'Cache-Control': 'public, max-age=60' },
+          { 'Cache-Control': bypass ? 'no-store' : 'public, max-age=60' },
         );
       } catch (err) {
         return jsonResponse(
