@@ -897,7 +897,7 @@
 
       submitBtn.disabled = true;
       const origLabel = submitBtn.textContent;
-      submitBtn.textContent = 'AI 审核与查重中…';
+      submitBtn.textContent = '提交中…';
       statusEl.hidden = true;
 
       const lessonInput = form.lessonInput?.value?.trim() || '';
@@ -928,12 +928,15 @@
             ? ` <a href="${esc(data.issue.htmlUrl)}" target="_blank" rel="noopener">查看 #${data.issue.number}</a>`
             : '';
           showStatus('success', `<div><strong>提交成功</strong>${esc(data.message || '已记录到勘误看板。')}${linkHtml}</div>`);
+          statusEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           form.content.value = '';
           form.link.value = '';
           if (fbCtx.lesson && $('.lesson')) loadLessonOpenIssues(fbCtx.lesson);
           if ($('[data-fb-board]')) loadFeedbackBoard(true);
         } else if (res.status === 422 || data.status === 'rejected') {
-          showStatus('warning', `<div><strong>未通过自动审核</strong>${esc(data.message || '内容似乎与本节无关或信息不足，请补充具体描述。')}</div>`);
+          showStatus('danger', `<div><strong>未通过自动审核（已拦截）</strong><p class="fb-reject-reason">${esc(data.message || '内容似乎与本节无关或信息不足，请补充具体描述。')}</p><span class="fb-reject-note">该条内容未写入勘误看板，修改补充后可重新提交。</span></div>`);
+          statusEl.classList.add('fb-alert--reject');
+          statusEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         } else {
           const fallbackUrl = buildGithubTemplateUrl(payload, { content, link, author, lessonInput, colName: selectedColName });
           showStatus('danger', `<div><strong>提交失败</strong>${esc(data.message || '服务暂时不可用。')} <a href="${esc(fallbackUrl)}" target="_blank" rel="noopener">改用 GitHub 表单提交</a></div>`);
@@ -1248,7 +1251,8 @@
     }
 
     try {
-      const res = await fetch(`${FEEDBACK_API}/api/feedback?state=all${fresh ? '&fresh=1' : ''}`);
+      const qs = fresh ? `state=all&fresh=1&_=${Date.now()}` : 'state=all';
+      const res = await fetch(`${FEEDBACK_API}/api/feedback?${qs}`, fresh ? { cache: 'no-store' } : undefined);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.items)) throw new Error('invalid payload');
@@ -1269,6 +1273,19 @@
     $('[data-fb-q]')?.addEventListener('input', (ev) => {
       fbState.q = ev.target.value;
       renderFeedbackBoard();
+    });
+    const refreshBtn = $('[data-fb-refresh]');
+    refreshBtn?.addEventListener('click', async () => {
+      refreshBtn.disabled = true;
+      const orig = refreshBtn.textContent;
+      refreshBtn.textContent = '刷新中…';
+      try {
+        await loadFeedbackBoard(true);
+        toast('已同步最新勘误状态');
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = orig;
+      }
     });
     loadFeedbackBoard();
   }

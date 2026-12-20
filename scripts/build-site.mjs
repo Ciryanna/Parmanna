@@ -366,6 +366,7 @@ write('feedback/index.html', layout({ title: '勘误看板', depth: 1, current: 
     <input class="e-input" type="search" placeholder="筛选：节名、关键词、问题描述" data-fb-q aria-label="筛选反馈">
     <span class="grow"></span>
     <span class="muted" data-fb-count></span>
+    <button class="e-btn e-btn--outline e-btn--sm" type="button" data-fb-refresh>刷新状态</button>
     <button class="e-btn e-btn--sm" type="button" data-fb-add="">${icon('plus')}提交增补 / 建议</button>
     <a class="e-btn e-btn--outline e-btn--sm" href="${repo}/issues?q=is%3Aissue+label%3A%22%E5%86%85%E5%AE%B9%E5%8F%8D%E9%A6%88%22" target="_blank" rel="noopener">${icon('external')}GitHub 原列表</a>
   </div>
