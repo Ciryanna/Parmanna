@@ -66,7 +66,7 @@ paint();addEventListener('pageshow',function(e){if(e.persisted)paint()})})()`;
 }
 function layout({ title, depth, current = null, body, desc = '', vol = null, isLesson = false }) {
   const r = '../'.repeat(depth);
-  const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['feedback/', '勘误看板'], ['contribute/', '参与编写']];
+  const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['cases/', 'Skill 案例'], ['feedback/', '勘误看板'], ['contribute/', '参与编写']];
   return `<!doctype html>
 <html lang="zh-CN" data-root="${r}" data-feedback-api="${e(book.feedbackApi)}" data-turnstile-key="${e(book.turnstileSiteKey)}" data-repo="${e(repo)}">
 <head>
@@ -110,6 +110,7 @@ ${vol ? '' : `<link rel="icon" href="${r}favicon.ico" sizes="48x48" data-ico>\n`
   <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="license noopener">内容 CC BY-NC-SA 4.0</a>
   <a href="${repo}/blob/main/NOTICE.md" target="_blank" rel="noopener">版权说明</a>
   <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>
+  <a href="${r}cases/">Skill 案例</a>
   <a href="${r}feedback/">勘误看板</a>
   <a href="${r}contribute/">参与编写</a>
   <span>版本 ${e(book.version)} · ${today}</span>
@@ -159,6 +160,26 @@ for (const { lesson } of L) for (const c of lesson.columns) for (const b of c.bl
     <div class="step"><b>找</b><p>按册、按节浏览，或者直接搜索。素材库里能按类型、册别筛出视频、实验、仿真。</p></div>
     <div class="step"><b>选</b><p>看到合适的资源块，勾“选用”加入资源篮。资源篮存在你的浏览器里，跨页面保留。</p></div>
     <div class="step"><b>带走</b><p>在资源篮里导出 Markdown、打印成 PDF、复制素材链接，或者打包下载所选各节的 PDF。</p></div>
+  </div>
+
+  <h2 class="sec-title">Skill 案例</h2>
+  <div class="case-teaser paper">
+    <a class="case-teaser__thumb" href="cases/">
+      <img src="assets/cases/vfa-p01.webp" alt="伏安法测电阻教案 PDF 首页预览" loading="lazy" decoding="async">
+    </a>
+    <div class="case-teaser__body">
+      <div class="case-teaser__tags">
+        <span class="chip chip--solid">教案排版 PDF Skill</span>
+        <span class="chip chip--tint">语音口述 + 一键美化提示词</span>
+        <span class="chip chip--line">17 页 PDF 成品</span>
+      </div>
+      <h3><a href="cases/">伏安法测电阻：内接法、外接法与实验设计</a></h3>
+      <p>在 WorkBuddy 中通过语音口述教学需求并用内置「一键美化提示词」整理指令，调用《高中物理教学举要》同款「教案排版 PDF」Skill，约 16 分钟自动完成江苏考情联网调研、完整教案撰写、5 幅矢量物理图绘制与 17 页印刷级 PDF 排版。</p>
+      <div class="case-teaser__actions">
+        <a class="e-btn e-btn--sm" href="cases/">查看完整案例（含截图与精选页）</a>
+        <a class="e-btn e-btn--outline e-btn--sm" href="assets/cases/${encodeURIComponent('伏安法测电阻教案_内接法外接法与实验设计.pdf')}" target="_blank" rel="noopener">${icon('download')}下载 17 页完整 PDF</a>
+      </div>
+    </div>
   </div>
 </div>`;
   write('index.html', layout({ title: '', depth: 0, current: '', body }));
@@ -356,6 +377,75 @@ write('basket/index.html', layout({ title: '资源篮', depth: 1, body: `<div cl
     <h1 class="page-title">参与编写</h1>
     <p class="page-sub">内容都在 <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>里，改完合并后网站和 PDF 自动更新。不会用 Git 可以直接在节页内批注，或填表提交<a href="${repo}/issues/new?template=content-fix.yml" target="_blank" rel="noopener">内容纠错</a> / <a href="${repo}/issues/new?template=content-add.yml" target="_blank" rel="noopener">内容增补</a>；待处理列表见<a href="../feedback/">勘误看板</a>。</p>
     <div class="doc prose">${html}</div></div>` }));
+}
+
+// ── Skill 案例 ──
+{
+  const casePdfUrl = `../assets/cases/${encodeURIComponent('伏安法测电阻教案_内接法外接法与实验设计.pdf')}`;
+  const casePrompt = '请先联网认真调研江苏高中物理中“电路/伏安法测电阻”相关教学要求、教材常见体系、电流表内接法与外接法的误差分析和适用场景，以及高考实验题中的常见考法。基于调研结果，为我生成一份完整的高中物理教案，主题聚焦伏安法测电阻及电流表内接法、外接法，但不要只写这两个接法，要覆盖该专题的整体内容，包括实验原理、接法选择、误差分析、仪器与量程选择、数据处理、典型例题、易错点和课堂练习。教案需符合常规教学结构，包含课题、教学目标、重难点、学情分析、教学过程、师生活动、板书设计、作业布置和教学反思。最后请使用我提供的“教案排版 PDF”Skill，按该 Skill 的规范完成排版与美化，输出一份可直接查看的、结构清晰且美观的 PDF 教案成品。所有的这个文件以及临时文件都在你当前项目文件夹内新建一个文件夹，然后在那里面工作。';
+  const casePages = [
+    { file: 'vfa-p01.webp', page: '第 1 页', title: '首页版式与江苏考情表', desc: '书眉、节标题、课时信息条、课标要求与近年江苏卷电学实验命题梳理表' },
+    { file: 'vfa-p04.webp', page: '第 4 页', title: '环节条、认知冲突与问题链', desc: '专色环节条、同表异法数据反差表、Q1–Q3 问题链与仿宋设计意图' },
+    { file: 'vfa-p05.webp', page: '第 5 页', title: '矢量电路图与师生对话', desc: '自动绘制的内接法 / 外接法双电路对比图与节点判别教学对话' },
+    { file: 'vfa-p08.webp', page: '第 8 页', title: '相对误差曲线与试触法示意图', desc: '对数坐标误差曲线（标注临界电阻交点）与试触法原理图' },
+    { file: 'vfa-p10.webp', page: '第 10 页', title: '限流式与分压式图文对照', desc: '滑动变阻器双控制电路图与规范三线对比表' },
+    { file: 'vfa-p16.webp', page: '第 16 页', title: '典型例题演练与板书设计', desc: '真题变式精解与专色底纹板书设计框' },
+  ];
+  const body = `<div class="wrap narrow">
+  <h1 class="page-title">Skill 案例</h1>
+  <p class="page-sub">基于《高中物理教学举要》同款 Typst 版式封装的「教案排版 PDF」Skill：一线教师只需口述教学需求，即可自动完成联网调研、结构化教案编写、矢量图绘制与印刷级 PDF 排版。</p>
+
+  <section class="paper case-card">
+    <div class="case-teaser__tags">
+      <span class="chip chip--solid">教案排版 PDF Skill</span>
+      <span class="chip chip--tint">语音口述 + 一键美化提示词</span>
+      <span class="chip chip--line">17 页 PDF 成品</span>
+    </div>
+    <h2 class="case-card__title">案例 01 · § 11.3～11.4 伏安法测电阻：内接法、外接法与实验设计</h2>
+    <dl class="case-meta">
+      <div><dt>对应课题</dt><dd>人教版必修三 第十一章 §11.3～11.4（2 课时 · 90 min 专题复习课）</dd></div>
+      <div><dt>生成方式</dt><dd>教师语音口述需求 + WorkBuddy「一键美化提示词」整理 + <code>@教案排版PDF</code> Skill</dd></div>
+      <div><dt>运行环境</dt><dd>WorkBuddy 5.13.2 · 模型 <code>DeepSeek-V4.1-Flash</code> · 全程耗时 <code>16 分 44 秒</code></dd></div>
+      <div><dt>最终成品</dt><dd>17 页印刷级 PDF 教案（含 5 幅矢量电路/误差图、6 张三线表、8 道典型例题与课堂练习、板书与教学反思）</dd></div>
+    </dl>
+    <div class="case-card__actions">
+      <a class="e-btn e-btn--sm" href="${casePdfUrl}" target="_blank" rel="noopener">${icon('download')}查看 / 下载完整 17 页 PDF（1.2 MB）</a>
+      <button class="e-btn e-btn--outline e-btn--sm" type="button" data-copy-prompt>复制本案例完整提示词</button>
+    </div>
+  </section>
+
+  <h2 class="sec-title">一、语音口述 + 一键美化提示词</h2>
+  <p class="case-lead">先用语音直接口述教学想法，再用 WorkBuddy 内置的「一键美化提示词」功能整理成结构化指令，配合 <code>@教案排版PDF</code> Skill 一次生成完整教案与 PDF 成品。</p>
+  <div class="case-prompt paper">
+    <div class="case-prompt__head">
+      <span class="chip chip--solid">@教案排版PDF</span>
+      <span class="chip chip--tint">语音口述 · 一键美化</span>
+      <span class="grow"></span>
+      <button class="e-btn e-btn--ghost e-btn--sm" type="button" data-copy-prompt>复制提示词</button>
+    </div>
+    <p class="case-prompt__body" data-prompt-text>${e(casePrompt)}</p>
+  </div>
+
+  <h2 class="sec-title">二、WorkBuddy 实测运行截图</h2>
+  <figure class="case-shot paper" tabindex="0" role="button" data-lightbox-item data-lb-src="../assets/cases/workbuddy-run.jpg" data-lb-title="WorkBuddy 5.13.2 实测运行截图" data-lb-desc="调用「教案排版PDF」Skill，使用 DeepSeek-V4.1-Flash，耗时 16m44s 输出 17 页 PDF 成品">
+    <img src="../assets/cases/workbuddy-run.jpg" alt="WorkBuddy 调用教案排版 PDF Skill 运行截图" loading="lazy" decoding="async">
+    <figcaption>WorkBuddy 5.13.2 调用「教案排版PDF」Skill 实录（<code>DeepSeek-V4.1-Flash</code>，耗时 16m44s，生成 17 页 PDF 成品，点击查看大图）</figcaption>
+  </figure>
+
+  <h2 class="sec-title">三、17 页 PDF 成品精选展示</h2>
+  <p class="case-lead">以下精选 6 页代表性页面（点击任意页面可全屏放大，支持左右按钮或方向键翻页），完整 17 页请下载 PDF 查看。</p>
+  <div class="case-gallery">
+    ${casePages.map((p) => `<figure class="case-page paper" tabindex="0" role="button" data-lightbox-item data-lb-src="../assets/cases/${p.file}" data-lb-title="${e(`${p.page} · ${p.title}`)}" data-lb-desc="${e(p.desc)}">
+      <div class="case-page__img"><img src="../assets/cases/${p.file}" alt="${e(`${p.page} ${p.title}`)}" loading="lazy" decoding="async"></div>
+      <figcaption>
+        <div class="case-page__head"><span class="chip chip--tint">${e(p.page)}</span><b>${e(p.title)}</b></div>
+        <p>${e(p.desc)}</p>
+      </figcaption>
+    </figure>`).join('\n    ')}
+  </div>
+  <p class="case-foot-note">想查看全部 17 页（含完整教学流程、8 道典型例题与课堂练习、作业布置与教学反思）？<a href="${casePdfUrl}" target="_blank" rel="noopener">点击打开 / 下载完整 PDF 成品</a>。</p>
+</div>`;
+  write('cases/index.html', layout({ title: 'Skill 案例', depth: 1, current: 'cases/', body, desc: 'WorkBuddy 调用「教案排版 PDF」Skill 实测案例：《伏安法测电阻：内接法、外接法与实验设计》17 页印刷级教案 PDF。' }));
 }
 
 // ── 勘误与增补看板 ──
