@@ -67,6 +67,13 @@ paint();addEventListener('pageshow',function(e){if(e.persisted)paint()})})()`;
 function layout({ title, depth, current = null, body, desc = '', vol = null, isLesson = false }) {
   const r = '../'.repeat(depth);
   const nav = [['', '首页'], ['sucai/', '素材库'], ['search/', '搜索'], ['download/', '下载'], ['feedback/', '勘误看板'], ['contribute/', '参与编写']];
+  const icpHtml = book.filing?.icp
+    ? `\n  <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">${e(book.filing.icp)}</a>`
+    : '';
+  const mpsCode = book.filing?.mps?.match(/\d+/)?.[0] || '';
+  const mpsHtml = book.filing?.mps
+    ? `\n  <a class="foot-beian" href="https://beian.mps.gov.cn/#/query/webSearch?code=${encodeURIComponent(mpsCode)}" target="_blank" rel="noopener noreferrer"><img src="${r}assets/beian-mps.png" alt="" width="15" height="15"><span>${e(book.filing.mps)}</span></a>`
+    : '';
   return `<!doctype html>
 <html lang="zh-CN" data-root="${r}" data-feedback-api="${e(book.feedbackApi)}" data-turnstile-key="${e(book.turnstileSiteKey)}" data-repo="${e(repo)}">
 <head>
@@ -112,7 +119,7 @@ ${vol ? '' : `<link rel="icon" href="${r}favicon.ico" sizes="48x48" data-ico>\n`
   <a href="${repo}" target="_blank" rel="noopener">GitHub 仓库</a>
   <a href="${r}feedback/">勘误看板</a>
   <a href="${r}contribute/">参与编写</a>
-  <span>版本 ${e(book.version)} · ${today}</span>
+  <span>版本 ${e(book.version)} · ${today}</span>${icpHtml}${mpsHtml}
 </div></footer>
 <script src="${r}assets/app.js" defer></script>
 </body>
