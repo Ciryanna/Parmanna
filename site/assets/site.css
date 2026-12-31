@@ -438,10 +438,12 @@ details.dl-more ul { padding-left: 1.2em; margin: 6px 0 0; columns: 2; }
 
 /* ── 页脚 ── */
 .foot { border-top: 1px solid var(--tint-mid); background: var(--paper); }
-.foot-in { max-width: 1160px; margin: 0 auto; padding: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--e-muted); }
+.foot-in { max-width: 1160px; margin: 0 auto; padding: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 13px; color: var(--e-muted); }
 .foot-in .grow { flex: 1; }
 .foot-in a { color: var(--e-muted); }
 .foot-in a:hover { color: var(--accent-dark); }
+.foot-beian { display: inline-flex; align-items: center; gap: 4px; }
+.foot-beian img { width: 15px; height: 15px; object-fit: contain; flex: none; }
 
 /* ── 窄屏 ── */
 @media (max-width: 960px) {

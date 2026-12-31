@@ -131,6 +131,10 @@ export function loadBook({ strict = false } = {}) {
     repo: process.env.GITHUB_REPOSITORY ? `${process.env.GITHUB_SERVER_URL || 'https://github.com'}/${process.env.GITHUB_REPOSITORY}` : book.仓库,
     feedbackApi: (process.env.FEEDBACK_API ?? book.反馈接口 ?? '').replace(/\/+$/, ''),
     turnstileSiteKey: (process.env.TURNSTILE_SITE_KEY ?? book.Turnstile公钥 ?? '').trim(),
+    filing: {
+      icp: String(book.备案?.ICP ?? '').trim(),
+      mps: String(book.备案?.公安 ?? '').trim(),
+    },
   };
   for (const v of book.分册) {
     const vdir = path.join(ROOT, 'content', v.目录);
